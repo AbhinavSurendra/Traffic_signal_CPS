@@ -4,6 +4,15 @@ This is NOT an exact solution of the full CTM MDP: it is an explicitly
 identified aggregated two-queue fluid model with its own clearance dynamics.
 Physical units and clearance constraints match the CTM reference as closely as
 possible. External arrivals are deterministic constant rates in this solver.
+
+Queue resolution. ``bin_width=None`` (default) keeps queues exact; states are
+memoized after rounding to 1e-9 vehicles, which only removes floating-point
+noise. The original snapshot (outputs/final, Dec 2026) used ``bin_width=1.0``:
+queues were rounded to whole vehicles after every 2 s step. Because the
+per-step arrivals (0.44 and 0.50 vehicles) are below half a vehicle or exactly
+half (numpy rounds half to even), that rounding erased red-phase arrivals: a
+red queue at an even count never grew. ``ReducedConfig(bin_width=1.0)``
+reproduces the stored map for comparison.
 """
 from __future__ import annotations
 from functools import lru_cache
@@ -20,7 +29,7 @@ class ReducedConfig:
     green_min: int = 4  # time steps, i.e., 8 sec
     green_max: int = 20 # time steps, i.e., 40 sec
     clearance: int = 3 # aggregated 6 sec incl yellow+all red
-    bin_width: float = 1.0
+    bin_width: float | None = None  # None: exact queues; 1.0 reproduces the original snapshot
 
 
 class BellmanSwitch:
@@ -29,20 +38,25 @@ class BellmanSwitch:
         self.horizon=int(horizon)
         self._value=self._create_solver()
 
+    def quantize(self, q):
+        """Reduced-model queue state after a step (exact unless bin_width is set)."""
+        if self.cfg.bin_width is None:
+            return np.round(np.asarray(q, dtype=float), 9)
+        return np.rint(np.asarray(q, dtype=float)/self.cfg.bin_width)*self.cfg.bin_width
+
     def _create_solver(self):
         cfg=self.cfg
-        @lru_cache(maxsize=1_000_000)
-        def val(h, qa_bin, qb_bin, phase, age):
+        @lru_cache(maxsize=2_000_000)
+        def val(h, qa, qb, phase, age):
             if h <= 0:
                 return 0.
-            q=np.array([qa_bin,qb_bin],dtype=float)*cfg.bin_width
+            q=np.array([qa,qb],dtype=float)
             allowed=(0,1) if age>=cfg.green_min and age<cfg.green_max and phase<2 else (1,) if age>=cfg.green_max and phase<2 else (0,)
             best=float('inf')
             for a in allowed:
                 cost,nextq,newphase,newage=self.one_step(q,phase,age,a)
-                # quantization each step is part of reduced-discrete model.
-                nb=np.rint(nextq/cfg.bin_width).astype(int)
-                z=cost+val(h-1,int(nb[0]),int(nb[1]),newphase,newage)
+                nb=self.quantize(nextq)
+                z=cost+val(h-1,float(nb[0]),float(nb[1]),newphase,newage)
                 best=min(best,z)
             return best
         return val
@@ -82,8 +96,8 @@ class BellmanSwitch:
         vals=[]
         for action in (0,1):
             cost,qp,p,agep=self.one_step(q,phase,age,action)
-            n=np.rint(qp/cfg.bin_width).astype(int)
-            vals.append(cost+self._value(h-1,int(n[0]),int(n[1]),p,agep))
+            n=self.quantize(qp)
+            vals.append(cost+self._value(h-1,float(n[0]),float(n[1]),p,agep))
         return vals[1]-vals[0]
 
     def clear_cache(self):

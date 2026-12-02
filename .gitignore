@@ -15,6 +15,9 @@ venv/
 outputs/*
 !outputs/final/
 !outputs/final/**
+# Dec 2026 verification and follow-up study (INVESTIGATION.md)
+!outputs/investigation/
+!outputs/investigation/**
 
 # Generated local files
 *.log

@@ -30,7 +30,15 @@ class DQNPolicy:
 
 
 def train_dqn(cfg: TrafficConfig, episodes=160, seed=513, outfile="outputs/dqn.pt",
-              episode_horizon=300, warmup=700, learning_rate=7e-4):
+              episode_horizon=300, warmup=700, learning_rate=7e-4, bootstrap_truncation=False):
+    """Train a masked double-DQN.
+
+    The episode ends only at the time limit; there is no terminal state. With
+    bootstrap_truncation=False (original behaviour) the last transition's target
+    drops the bootstrap term, as if the system were empty afterwards, while the
+    observation carries no time-to-go. True keeps the bootstrap at the time limit
+    (Pardo et al., 2018), the standard treatment for a continuing task.
+    """
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -59,7 +67,7 @@ def train_dqn(cfg: TrafficConfig, episodes=160, seed=513, outfile="outputs/dqn.p
                     a = int(np.argmax(logits))
             s2, r, done, _ = env.step(a)
             next_mask = env.signal.legal_actions().copy()
-            buf.append((s, a, r, s2, float(done), next_mask))
+            buf.append((s, a, r, s2, 0.0 if bootstrap_truncation else float(done), next_mask))
             s = s2
             reward_sum += r
             step_global += 1
@@ -88,7 +96,8 @@ def train_dqn(cfg: TrafficConfig, episodes=160, seed=513, outfile="outputs/dqn.p
     p=Path(outfile)
     p.parent.mkdir(parents=True,exist_ok=True)
     torch.save({"state_dict":main.state_dict(), "obs_dim":env.observation_dim,
-                "config":vars(cfg), "seed":seed, "episodes":episodes}, p)
+                "config":vars(cfg), "seed":seed, "episodes":episodes,
+                "bootstrap_truncation":bootstrap_truncation}, p)
     return DQNPolicy(main), logs
 
 

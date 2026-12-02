@@ -4,6 +4,16 @@
 **Date:** December 2026  
 **Status:** Executable prototype; preliminary numerical evidence, not a publication-ready physical theory.
 
+> **Follow-up (2 Dec 2026).** This report's text and `outputs/final/` are unchanged.
+> [`INVESTIGATION.md`](INVESTIGATION.md) verifies the snapshot and qualifies three statements:
+>
+> * **§7.3:** the reduced Bellman solver rounded away red-phase arrivals. With exact queues its map
+>   is the exhaustive rule at every horizon tested, so the boundary does not "move with horizon".
+> * **§7.1:** the 3.1% DQN result is one draw from a recipe whose training seeds range from −11% to
+>   +7% against max-pressure.
+> * **§7.4:** an exact full-CTM planner shows when, and by how much, vehicle positions change the
+>   optimal switch.
+
 ## Abstract
 
 We develop a hybrid cyber-physical framework for an isolated two-phase signalized intersection. Traffic on each inbound approach satisfies a Lighthill–Whitham–Richards (LWR) scalar conservation law, implemented with a mass-conservative Godunov/Cell Transmission Model (CTM). Signal timing is represented by a finite-state timed automaton with a minimum and maximum green, a yellow period, and an all-red clearance interval; the learned controller cannot bypass these constraints. A masked double-DQN policy learns when to request switching under uncertain incoming demand. We compare its closed-loop performance with fixed-time and queue-pressure controls using matched test seeds, and independently monitor physical conservation, queue-capacity robustness, and bounded service. An additional, explicitly reduced two-queue Bellman solver generates a first-principles switching map for interpretation. In 24 held-out demand/seed cases of 300 seconds each, the DQN used an average of **4,786 vehicle-seconds**, against **5,496** for a validation-tuned fixed-time signal and **4,939** for a validation-tuned max-pressure-inspired controller. This corresponds to **12.9%** and **3.1%** lower cumulative vehicle-time, respectively. The latter improvement is uncertain (paired bootstrap interval includes no difference). In a matched-mass spatial diagnostic, the trained network did **not** show distinct choices on the tested coarse state grid; spatial-memory dependence is an open research question, not an established result.

@@ -39,6 +39,10 @@ class TrafficConfig:
     horizon: int = 300
     boundary_queue_limit: float = 45.0
     stochastic_arrivals: bool = True
+    # The DQN observation includes the true current Poisson intensity, which the
+    # baselines do not use. False zeroes those two features (same input size, so
+    # checkpoints stay loadable) for an information-parity ablation.
+    observe_rates: bool = True
 
     def __post_init__(self):
         if not (0 < self.dt and 0 < self.dx and 0 < self.free_speed and
@@ -145,9 +149,13 @@ class CTMIntersection:
         self.signal_history = []
         return self.observation()
 
-    def demand_rate(self):
-        """Rate visible to the agent; temporal profile is exogenous and bounded."""
-        x = self.t * self.cfg.dt
+    def demand_rate(self, t=None):
+        """Rate visible to the agent; temporal profile is exogenous and bounded.
+
+        ``t`` (time step) defaults to the current step; planners use it to query the
+        mean-rate profile, never the random arrival realizations.
+        """
+        x = (self.t if t is None else t) * self.cfg.dt
         if self.profile == "constant":
             return self.base_demand.copy()
         if self.profile == "wave":
@@ -183,7 +191,7 @@ class CTMIntersection:
         obs = np.concatenate([
             (self.density / cfg.jam_density).flatten(),
             np.clip(self.source_queue / cfg.boundary_queue_limit, 0., 3.),
-            self.demand_rate() / cfg.saturation_rate,
+            (self.demand_rate() / cfg.saturation_rate if cfg.observe_rates else np.zeros(2)),
             phase_oh,
             [self.signal.elapsed / cfg.green_max],
         ]).astype(np.float32)

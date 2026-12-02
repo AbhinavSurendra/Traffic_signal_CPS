@@ -6,6 +6,25 @@ This is a reproducible **research prototype**, not a production traffic-signal c
 
 **Start with [`AGENTS.md`](AGENTS.md)** for explicit verification tasks, expected scientific limitations, and commands to run without overwriting reported results. The experiment report is [`REPORT.md`](REPORT.md) ([PDF](REPORT.pdf)). `outputs/final/` contains the snapshot used by the report, including `dqn.pt`, CSVs and generated figures. Do not treat the report as a claim of production-ready signal control or proven full-CTM optimality.
 
+**Follow-up (Dec 2026):** [`INVESTIGATION.md`](INVESTIGATION.md) covers several items:
+
+* independent verification of the snapshot;
+* two fixed defects;
+* an exact full-CTM counterfactual planner (`traffic_cps/planner.py`) and the rule it reveals for
+  when vehicle positions change the optimal switch;
+* closed-loop tests of the value of spatial information;
+* a 10-seed DQN study with two ablations.
+
+Code changes are listed in [`CHANGELOG.md`](CHANGELOG.md); new results are in `outputs/investigation/`.
+
+```bash
+python scripts/bellman_exact.py      # reduced model: original rounding vs exact
+python scripts/platoon_rule.py       # matched-count counterfactuals (~8 min on 16 cores)
+python scripts/spatial_value.py      # closed-loop planner, full vs queue-only state
+python scripts/seed_study.py         # 10 training seeds x 3 variants
+python scripts/investigation_figures.py
+```
+
 ## Quick start
 
 ```bash
@@ -51,7 +70,8 @@ Outputs are CSV tables, a PyTorch checkpoint, configuration JSON, and figures un
 - `traffic_cps/policies.py`: fixed-time, queue-pressure baseline
 - `traffic_cps/rl.py`: masked double-DQN and loading
 - `traffic_cps/evaluation.py`: independently recorded metrics and temporal monitoring
-- `traffic_cps/bellman.py`: reduced dynamic programming, no learned surrogate
+- `traffic_cps/bellman.py`: reduced dynamic programming, no learned surrogate (exact queues by default since Dec 2026)
+- `traffic_cps/planner.py`: exact finite-horizon first-action values on the full CTM state (schedule enumeration)
 - `traffic_cps/figures.py`: figure generation and test-state projections
 - `tests/test_system.py`: CFL, mass conservation, timing, repeatability, DP
 - `run_experiments.py`: end-to-end experiment runner

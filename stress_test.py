@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Infeasible-demand counterexample: legal signals cannot prevent indefinite queues."""
+"""Infeasible-demand counterexample: legal signals cannot prevent indefinite queues.
+
+Writes to outputs/stress/stress_results.csv by default. The reference snapshot in
+outputs/final/ is regenerated only when that path is passed explicitly with --output.
+"""
+import argparse
 from pathlib import Path
 import pandas as pd
 from traffic_cps.core import TrafficConfig
@@ -7,7 +12,7 @@ from traffic_cps.evaluation import rollout
 from traffic_cps.policies import FixedTime,MaxPressure
 
 
-def main():
+def run():
     cfg=TrafficConfig(stochastic_arrivals=False,horizon=300)
     rows=[]
     for demand in ([.22,.22],[.45,.45]):
@@ -18,8 +23,19 @@ def main():
                          'boundary_queue_sat':r['boundary_queue_sat'],
                          'min_robustness_vehicles':r['boundary_queue_robustness_vehicles'],
                          'mean_occupancy':r['mean_vehicles_in_system']})
-    out=Path('outputs/final/stress_results.csv')
+    return pd.DataFrame(rows)
+
+
+def main(argv=None):
+    p=argparse.ArgumentParser()
+    p.add_argument('--output',default='outputs/stress/stress_results.csv')
+    a=p.parse_args(argv)
+    df=run()
+    out=Path(a.output)
     out.parent.mkdir(exist_ok=True,parents=True)
-    pd.DataFrame(rows).to_csv(out,index=False)
-    print(pd.DataFrame(rows).to_string(index=False))
+    df.to_csv(out,index=False)
+    print(df.to_string(index=False))
+    return out
+
+
 if __name__=='__main__': main()

@@ -54,6 +54,21 @@ Make small changes with tests and record changes to scenario seeds, physics para
 
 Do not commit credentials, raw personal/course files, private classmate work, `.venv/`, or generated `outputs/smoke/`/`outputs/reproduced/` directories. No license has been selected; ask the owner before making the repository public or adding a license.
 
+## Follow-up status (Dec 2026)
+
+[`INVESTIGATION.md`](INVESTIGATION.md) reports:
+
+* the verification;
+* the reduced-Bellman rounding fix;
+* the exact full-CTM planner (`traffic_cps/planner.py`) and the platoon delay rule;
+* closed-loop tests of spatial information;
+* the multi-seed DQN study.
+
+[`CHANGELOG.md`](CHANGELOG.md) records every code change. Default behaviour is unchanged except:
+
+* `bellman.py` now uses exact queues (`ReducedConfig(bin_width=1.0)` reproduces the snapshot);
+* `stress_test.py` writes to `outputs/stress/`.
+
 ## Independent confirmation before publication
 
 The packaging session reproduced the committed reference `episode_metrics.csv` exactly (all 72 policy x demand-case rows equal) by loading `outputs/final/dqn.pt` with `--no-train --eval-seeds 12 --horizon 300`. The 8 automated tests passed, and an 8-episode / 2-seed smoke training run succeeded. These checks verify computational consistency, not physical realism beyond the stated model.
