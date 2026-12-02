@@ -81,6 +81,26 @@ New code:
 * `tests/test_arrival_rule.py`: 15 tests.
 * Results: `INVESTIGATION.md` §6–8, `outputs/investigation/{arrival_rule,regime,distill}/`.
 
+## 2026-12-02: follow-ups to Prof. Savla's work (branch `savla-followups`)
+
+`outputs/final/` and `outputs/investigation/` are unchanged. No existing module changes; default
+behaviour is unchanged.
+
+* **New** `traffic_cps/certify.py`: interval bounds for a *fixed* signal schedule under per-step
+  arrival-rate and saturation-rate uncertainty. It uses the same flux rules as
+  `planner.simulate`, plus the fixed-time served sequence.
+* **New** `tests/test_certify.py`: 4 tests. They check agreement with `env.step` and
+  `planner.simulate`, soundness over 200 random input sequences, monotonicity, and the sign of the
+  spillback margin.
+* **New** `scripts/certify_fixed_time.py` writes `outputs/certification/`: certified no-spillback
+  demand for fixed-time g = 24 s at 5 min and 30 min horizons. `.gitignore` keeps that folder.
+* **New** `ramp_metering/`: self-contained freeway subproject (src layout, 14 tests, experiments
+  E1–E2, report templates). Root `pytest` collects its tests; they need `pyyaml`, now in
+  `requirements.txt`. `cvxpy` is needed only for its MPC.
+* **New** `.github/workflows/ramp_metering.yml`: CI for `ramp_metering/` only.
+* **New** `RESEARCH_DIRECTIONS.md`; README and AGENTS.md point to it.
+* Verification: 35 tests pass from the repo root (17 existing + 4 + 14).
+
 ## 2026-12-02: verification, fixes and follow-up investigation
 
 Verification of the committed package (Python 3.12, torch 2.15, numpy 2.5, pandas 3.1, on a

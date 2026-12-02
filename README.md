@@ -48,6 +48,14 @@ python scripts/dqn_vs_planner.py     # seed-averaged DQN vs the exact planner
 python scripts/investigation_figures.py
 ```
 
+**Follow-ups to Prof. Savla's work (Dec 2026, branch `savla-followups`):**
+[`RESEARCH_DIRECTIONS.md`](RESEARCH_DIRECTIONS.md) records the scoping. Two pieces of code come with it:
+
+* [`ramp_metering/`](ramp_metering/): a self-contained subproject on spillback-safe adaptive ramp
+  metering from temporal-logic specs, with its own deliverables plan (D0–D6).
+* `traffic_cps/certify.py`: certified spillback bounds for fixed signal plans in this repo's CTM
+  (`python scripts/certify_fixed_time.py`).
+
 ## Quick start
 
 ```bash
@@ -97,7 +105,10 @@ Outputs are CSV tables, a PyTorch checkpoint, configuration JSON, and figures un
 - `traffic_cps/planner.py`: exact finite-horizon first-action values on the full CTM state (schedule enumeration)
 - `traffic_cps/arrival_rule.py`: arrival-curve delay-balance switching rule (Dec 2026, INVESTIGATION.md §6)
 - `traffic_cps/figures.py`: figure generation and test-state projections
+- `traffic_cps/certify.py`: certified interval bounds for a fixed signal schedule under demand/saturation uncertainty (Dec 2026)
 - `tests/test_system.py`: CFL, mass conservation, timing, repeatability, DP
+- `tests/test_certify.py`: certificate soundness, monotonicity, agreement with `env.step` and the planner
+- `ramp_metering/`: freeway ramp-metering subproject (own README, tests, deliverables)
 - `run_experiments.py`: end-to-end experiment runner
 - `REPORT.md`: course-style report draft and rigor/limitations
 

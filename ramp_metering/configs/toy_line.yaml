@@ -1,0 +1,30 @@
+# Synthetic 4-mile freeway stretch used for development and unit tests.
+# Replace with a PeMS-calibrated stretch in configs/pems_*.yaml (deliverable D2).
+name: toy_line
+dt_s: 10                 # CFL: v + w <= 1 in every cell (checked at load)
+defaults:
+  vf_mph: 65
+  capacity_vphpl: 2000
+  jam_vpmpl: 150
+capacity_drop: 0.08      # plant only: an active bottleneck discharges 8% less (not in the embedding)
+
+cells:                   # index 0 is the most upstream cell
+  - {length_mi: 0.5, lanes: 3}
+  - {length_mi: 0.5, lanes: 3, onramp: {storage_veh: 45, capacity_vph: 1500}}   # ramp A
+  - {length_mi: 0.5, lanes: 3, offramp_split: 0.15}     # off-ramp at the end of this cell
+  - {length_mi: 0.5, lanes: 3}
+  - {length_mi: 0.5, lanes: 3}
+  - {length_mi: 0.5, lanes: 3, onramp: {storage_veh: 45, capacity_vph: 1500}}   # ramp B (merge)
+  - {length_mi: 0.5, lanes: 2}                          # lane drop: bottleneck at 4000 veh/h
+  - {length_mi: 0.5, lanes: 2}
+
+scenario:
+  horizon_min: 180
+  demand:
+    upstream: {base_vph: 3000, peak_vph: 3700, rise: [30, 45], fall: [105, 120]}
+    ramps:
+      1: {base_vph: 350, peak_vph: 500, rise: [30, 45], fall: [105, 120]}
+      5: {base_vph: 350, peak_vph: 500, rise: [30, 45], fall: [105, 120]}
+  incidents:
+    - {cell: 6, start_min: 130, end_min: 140, capacity_factor: 0.6}
+  recovery_tau_min: 15   # free flow must return within 15 min of incident clearance

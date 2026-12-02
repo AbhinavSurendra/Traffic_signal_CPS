@@ -1,0 +1,22 @@
+name: ramp_metering tests
+on:
+  push:
+    paths: ["ramp_metering/**", ".github/workflows/ramp_metering.yml"]
+  pull_request:
+    paths: ["ramp_metering/**", ".github/workflows/ramp_metering.yml"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ramp_metering
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest

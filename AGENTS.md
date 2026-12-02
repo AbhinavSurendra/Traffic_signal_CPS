@@ -169,3 +169,12 @@ Second round (same day, INVESTIGATION.md §6–8):
 The later boundary-flux and Bellman-to-DQN extensions are in INVESTIGATION.md sections 9–10. Section 10 holds initial density fixed while imposing a temporary inlet cap, and separately relocates congestion at fixed counts and stop-line density. One inlet-cap reversal survives mesh and horizon refinement. Use the designated remote resource for future numerical runs, and keep its connection details out of version control. The next task is to test whether a receiving-constrained arrival estimate recovers the CTM action gap on these cases.
 
 The packaging session reproduced the committed reference `episode_metrics.csv` exactly (all 72 policy x demand-case rows equal) by loading `outputs/final/dqn.pt` with `--no-train --eval-seeds 12 --horizon 300`. The 8 automated tests passed, and an 8-episode / 2-seed smoke training run succeeded. These checks verify computational consistency, not physical realism beyond the stated model.
+
+## Follow-ups to Prof. Savla's work (Dec 2026)
+
+[`RESEARCH_DIRECTIONS.md`](RESEARCH_DIRECTIONS.md) records the scoping. `ramp_metering/` is a
+separate subproject with its own `README.md` and `DELIVERABLES.md`.
+
+`traffic_cps/certify.py` proves no-spillback **only** for a fixed signal schedule and for arrivals
+inside a per-step rate envelope (fluid model). Do not cite it as a guarantee for max-pressure, the
+DQN, the closed-loop planner, or arbitrary Poisson arrival streams.

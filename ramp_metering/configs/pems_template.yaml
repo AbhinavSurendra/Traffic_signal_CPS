@@ -1,0 +1,23 @@
+# Template for a PeMS-calibrated stretch (deliverable D2). Copy to configs/pems_<route>.yaml.
+# Fill the cells block with srm.pems.to_cells(...) and add ramps by hand from the PeMS map.
+name: pems_TODO_route_dir           # e.g. pems_i210e (confirm meters and detectors first)
+source:
+  district: 7
+  freeway: TODO
+  direction: TODO                    # N / S / E / W
+  abs_pm_range: [TODO, TODO]
+  dates: [TODO]                      # weekdays, no holidays or major incidents
+dt_s: 10                             # check v + w <= 1 after calibration (shorter cells need smaller dt)
+defaults: {vf_mph: 65, capacity_vphpl: 2000, jam_vpmpl: 150}
+capacity_drop: 0.08                  # estimate from discharge before/after breakdown
+
+cells:
+  # - {length_mi: 0.43, lanes: 4, vf_mph: 66.1, capacity_vphpl: 1980, jam_vpmpl: 142.0}
+  # - {length_mi: 0.51, lanes: 4, onramp: {storage_veh: TODO, capacity_vph: 1500}}
+  # - {length_mi: 0.38, lanes: 4, offramp_split: TODO}
+
+scenario:
+  horizon_min: 240
+  demand: {}                         # build from detector counts (srm.scenario.trapezoid or measured profiles)
+  incidents: []
+  recovery_tau_min: 15

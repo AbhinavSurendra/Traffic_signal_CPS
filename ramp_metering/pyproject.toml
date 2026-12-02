@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stl-ramp-metering"
+version = "0.1.0"
+description = "Spillback-safe adaptive ramp metering from temporal-logic specifications (CPS course project)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "pandas>=2.0",
+  "matplotlib>=3.7",
+  "pyyaml>=6.0",
+  "cvxpy>=1.4",
+  "highspy>=1.5",
+  "tabulate>=0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.4"]
+# Optional formal-methods tooling for deliverables D3-D5 (install when needed)
+fm = ["stlpy", "immrax"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E731"]          # short lambdas are fine in numeric code
+
+[tool.ruff.lint.per-file-ignores]
+"src/srm/plotting.py" = ["E402"]   # matplotlib backend must be set before pyplot import
+"experiments/e3_robust_mpc.py" = ["F401"]

@@ -1,0 +1,58 @@
+% D0: one-page problem description for Prof. Savla. Build: latexmk -pdf proposal.tex
+\documentclass[11pt]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\setlength{\parskip}{3pt}\setlength{\parindent}{0pt}\setlength{\bibsep}{1pt}
+
+\renewcommand{\bibsection}{\paragraph{References}}
+
+\begin{document}
+{\centering{\Large\bfseries Spillback-safe adaptive ramp metering from temporal-logic specifications}\\[3pt]
+{\small TEAM NAMES --- CPS course project, USC --- \today}\par}\vspace{6pt}
+
+\paragraph{Problem.}
+Ramp metering protects freeway capacity, but on-ramps have finite storage. When a ramp queue
+reaches the arterial, field controllers trigger \emph{queue override} and release it, which costs
+about 10\% of bottleneck discharge in field data~\cite{kan2019override}. We want a ramp-metering
+controller that provably keeps every ramp queue within its storage and returns the mainline to
+free flow within a set time after a disturbance, when the fundamental-diagram parameters are
+unknown and only a few mainline cells are measured.
+
+\paragraph{Existing work.}
+Li and Savla~\cite{li2023rampmpc} give an output-feedback adaptive MPC with set-membership
+estimation built on a mixed-monotone embedding of the cell transmission model, proving bounded
+queues and maximal throughput under constant demand and unbounded on-ramps. Formal-methods work
+synthesizes ramp metering from LTL or STL~\cite{coogan2014ltl,mehr2017stl,sadraddini2018hscc},
+but assumes a known model or identifies one offline.
+
+\paragraph{Specification.} With $q_r$ the queue on ramp $r$, $\bar q_r$ its storage, $n_i$ the
+vehicles in cell $i$, $n^c_i$ its critical value, and $\mathrm{clear}(t)$ the clearance of an incident:
+\[
+\varphi = \mathbf{G}\Big(\textstyle\bigwedge_r q_r(t)\le \bar q_r\Big)\;\wedge\;
+\mathbf{G}\Big(\mathrm{clear}(t)\rightarrow \mathbf{F}_{[0,\tau]}\textstyle\bigwedge_i n_i(t)\le n^c_i\Big).
+\]
+
+\paragraph{What we propose.}
+\begin{enumerate}\itemsep0pt\topsep0pt
+\item Reuse the mixed-monotone embedding to bound queues and densities over the current parameter
+      set, and impose $\varphi$ on those bounds inside the MPC; because every atom of $\varphi$ is
+      monotone in the state, checking the upper bound certifies the whole set.
+\item Characterize the \emph{spec-feasible demand region}: ramp demands for which some metering
+      policy meets $\varphi$ for every parameter in the set; compare it with the bounded-queue
+      throughput region of~\cite{li2023rampmpc}.
+\item Evaluate on a CTM calibrated from Caltrans PeMS data for a metered Los Angeles freeway
+      stretch, against ALINEA with queue override and against~\cite{li2023rampmpc}.
+\end{enumerate}
+
+\paragraph{Preliminary result.} On a synthetic 4-mile stretch with an 8\% capacity drop, every
+baseline meets both parts of $\varphi$ at 95\% of peak demand, and none does at 100\%: controllers
+that respect storage let the bottleneck break down, and the one that protects the bottleneck
+floods the arterial.
+
+\paragraph{Questions for you.} Can we use the code of~\cite{li2023rampmpc}? Which stretch and
+calibrated parameters do you suggest? Is co-control of the feeding intersection signal in scope?
+
+{\footnotesize\bibliographystyle{IEEEtranN}\bibliography{../refs}}
+\end{document}
