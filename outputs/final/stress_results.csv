@@ -1,0 +1,5 @@
+demand_A,demand_B,policy,max_external_queue,boundary_queue_sat,min_robustness_vehicles,mean_occupancy
+0.22,0.22,Fixed-time,0.0,True,45.0,10.809266666666664
+0.22,0.22,Max-pressure,0.0,True,45.0,13.040666666666665
+0.45,0.45,Fixed-time,53.394671748598455,False,-8.394671748598455,71.07749999999996
+0.45,0.45,Max-pressure,53.04685951326589,False,-8.046859513265893,69.10100000000001

@@ -1,0 +1,46 @@
+{
+  "traffic_config": {
+    "n_cells": 10,
+    "dx": 15.0,
+    "dt": 1.0,
+    "free_speed": 15.0,
+    "wave_speed": 5.0,
+    "jam_density": 0.15,
+    "saturation_rate": 0.56,
+    "green_min": 8,
+    "green_max": 40,
+    "yellow": 3,
+    "all_red": 2,
+    "horizon": 300,
+    "boundary_queue_limit": 45.0,
+    "stochastic_arrivals": true
+  },
+  "training_episodes": 180,
+  "eval_seeds": 12,
+  "seeds": [
+    2101,
+    2102,
+    2103,
+    2104,
+    2105,
+    2106,
+    2107,
+    2108,
+    2109,
+    2110,
+    2111,
+    2112
+  ],
+  "training_seed": 513,
+  "baseline_validation_seeds": [
+    1101,
+    1102,
+    1103,
+    1104,
+    1105,
+    1106
+  ],
+  "selected_fixed_baseline": "Fixed-time g=24",
+  "selected_pressure_baseline": "Max-pressure m=8",
+  "note": "Held-out test seeds disjoint from training/validation, same across all policies. Validation selects baseline settings only; policy network is not trained on validation seeds."
+}

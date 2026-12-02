@@ -1,0 +1,14 @@
+policy,mean_vehicle_seconds
+Max-pressure m=8,5378.856666666667
+Max-pressure m=5,5425.786666666668
+Max-pressure m=12,5673.299999999999
+Max-pressure m=3,5794.03
+Fixed-time g=24,5917.2599999999975
+Fixed-time g=36,5981.133333333334
+Fixed-time g=30,5981.8
+Max-pressure m=2,5988.950000000001
+Fixed-time g=20,6006.209999999996
+Max-pressure m=1,6341.6433333333325
+Fixed-time g=16,6417.546666666665
+Max-pressure m=0,6746.8966666666665
+Fixed-time g=12,7235.009999999998

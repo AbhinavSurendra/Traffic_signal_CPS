@@ -1,0 +1,18 @@
+{
+  "Fixed-time": {
+    "mean_difference_vehsec": -710.1683333333318,
+    "bootstrap_ci_low": -1004.2566666666642,
+    "bootstrap_ci_high": -428.29349999999914,
+    "wins": 20,
+    "n": 24,
+    "percent_improvement": 12.920608640807288
+  },
+  "Max-pressure": {
+    "mean_difference_vehsec": -153.1333333333324,
+    "bootstrap_ci_low": -329.4261249999994,
+    "bootstrap_ci_high": 24.467458333335152,
+    "wins": 16,
+    "n": 24,
+    "percent_improvement": 3.1002635628938613
+  }
+}

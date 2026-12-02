@@ -1,0 +1,21 @@
+# Python / environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+.DS_Store
+.ipynb_checkpoints/
+
+# Keep the published reference snapshot, ignore new experiments by default
+outputs/*
+!outputs/final/
+!outputs/final/**
+
+# Generated local files
+*.log
+*.tmp

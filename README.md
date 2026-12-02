@@ -1,0 +1,66 @@
+# Traffic-signal CPS: LWR/CTM + timed signals + RL + Bellman
+
+This is a reproducible **research prototype**, not a production traffic-signal controller. It implements a physically conservative two-approach Cell Transmission Model, a timed signal automaton enforcing green/clearance constraints, fixed-time/max-pressure baselines, masked double-DQN, quantitative finite-trace monitoring, and an **independent approximate reduced queue-model** finite-horizon Bellman action comparison.
+
+## Repository guide for a local agent
+
+**Start with [`AGENTS.md`](AGENTS.md)** for explicit verification tasks, expected scientific limitations, and commands to run without overwriting reported results. The experiment report is [`REPORT.md`](REPORT.md) ([PDF](REPORT.pdf)). `outputs/final/` contains the snapshot used by the report, including `dqn.pt`, CSVs and generated figures. Do not treat the report as a claim of production-ready signal control or proven full-CTM optimality.
+
+## Quick start
+
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -q
+python run_experiments.py --train-episodes 120 --eval-seeds 8
+```
+
+To run a quick smoke test: `python run_experiments.py --train-episodes 8 --eval-seeds 2 --horizon 120 --skip-bellman --output outputs/smoke`.
+
+Baseline timing and max-pressure margins are tuned on validation seeds 1101–1106, then performance is evaluated on held-out seeds 2101 onward.
+
+To re-evaluate the included 180-episode checkpoint **without changing the reported snapshot**:
+
+```bash
+mkdir -p outputs/reproduced
+cp outputs/final/dqn.pt outputs/reproduced/dqn.pt
+python run_experiments.py --no-train --eval-seeds 12 --horizon 300 --output outputs/reproduced
+python scripts/paired_bootstrap.py --metrics outputs/reproduced/episode_metrics.csv --output outputs/reproduced/paired_bootstrap.json
+```
+
+To train from scratch with the report settings: `python run_experiments.py --train-episodes 180 --eval-seeds 12 --horizon 300 --output outputs/retrained`.
+The percentile bootstrap is descriptive; rerunning with a fresh random seed may produce a slightly different interval than the stored `outputs/final/paired_bootstrap.json`.
+
+Outputs are CSV tables, a PyTorch checkpoint, configuration JSON, and figures under `outputs/`. The top-level `REPORT.md` documents model assumptions, physical equations, methods, results, interpretation, and limitations.
+
+## Key modeling assumptions
+
+- Two **nonconflicting, one-lane approaches** (A and B); equivalent to aggregate north–south and east–west movements but not four independently simulated roads. Right turns, intersections inside link, pedestrians, and downstream junctions are omitted.
+- Each road has 10 cells of length 15 m; CFL holds for dt=1 s, vf=15 m/s, w=5 m/s. Triangular fundamental diagram with jam density 0.15 veh/m and capacity 0.5625 veh/s. Signal saturation 0.56 veh/s.
+- Upstream arrivals join a **virtual unlimited source queue** if there is insufficient space on the finite link. They are included in cost and spillback monitoring; this prevents artificially discarding cars at saturated boundaries.
+- Yellow 3 s and all-red 2 s have no permitted discharge in the **prototype**. Actual engineering would need lawful yellow entry/clearance modeling, geometry, detectors and safety certification.
+- Green min=8 s, max=40 s; switch permitted only in green, forced by max; switch causes yellow followed by all-red before opposite green. The legal-action filter is enforced independently of RL.
+- Cost is vehicle-seconds of occupancy in the **modeled roads plus virtual source queues**. This measures time spent in the modeled system, not purely delay relative to uncongested free flow.
+- RL observes full density, external queue, present arrival-rate, discrete phase and elapsed phase time. No future demand realization or hidden simulator ground truth is passed to it.
+- Baselines see the same observation-derived physical state, and all are tested on the same held-out random seeds. Behavior is not a real-world guarantee.
+- `service_window` checks that an approach with congested mass over 2 vehicles receives any green within 50 s; it does not ensure full queue discharge or prevent starvation under unbounded arrivals.
+- Bellman `ReducedConfig` uses two aggregate point queues at 2 s resolution, an approximate combined 6 s clearance, and finite horizon. This is **not** the exact Bellman equation for the high-dimensional CTM and its comparison is conceptual/diagnostic.
+
+## Files
+
+- `traffic_cps/core.py`: finite volume, boundary queues, automaton
+- `traffic_cps/policies.py`: fixed-time, queue-pressure baseline
+- `traffic_cps/rl.py`: masked double-DQN and loading
+- `traffic_cps/evaluation.py`: independently recorded metrics and temporal monitoring
+- `traffic_cps/bellman.py`: reduced dynamic programming, no learned surrogate
+- `traffic_cps/figures.py`: figure generation and test-state projections
+- `tests/test_system.py`: CFL, mass conservation, timing, repeatability, DP
+- `run_experiments.py`: end-to-end experiment runner
+- `REPORT.md`: course-style report draft and rigor/limitations
+
+## Scientific cautions
+
+Do not claim full CTM optimality from the aggregated Bellman plot. Do not claim provable no-spillback under arbitrary arrivals. Compare physical cost on held-out seeds and report failure rates. For publication, add an exact or controlled full-CTM first-action counterfactual and multiple demand/geometry regimes, quantify uncertainty and demonstrate a robust novel mechanism.
+
+## Publication / access
+
+No open-source license has been chosen. Keep the GitHub repository **private** unless the owner explicitly approves public release. The bundled report and results are preliminary and require author review before academic submission.
