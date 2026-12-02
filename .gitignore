@@ -18,6 +18,9 @@ outputs/*
 # Dec 2026 verification and follow-up study (INVESTIGATION.md)
 !outputs/investigation/
 !outputs/investigation/**
+# Certified bounds for fixed signal plans (RESEARCH_DIRECTIONS.md)
+!outputs/certification/
+!outputs/certification/**
 
 # Generated local files
 *.log
