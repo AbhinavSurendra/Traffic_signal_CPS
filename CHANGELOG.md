@@ -47,6 +47,7 @@ New code:
   * `scripts/spatial_value.py`: closed-loop planner with full vs queue-only state, road lengths
     150–600 m;
   * `scripts/seed_study.py`: 10 training seeds × 3 variants;
+  * `scripts/dqn_vs_planner.py`: seed-averaged DQN variants against the exact planner;
   * `scripts/bellman_exact.py`;
   * `scripts/investigation_figures.py`.
 * `tests/test_extensions.py`: 8 tests.

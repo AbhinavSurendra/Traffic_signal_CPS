@@ -22,6 +22,7 @@ python scripts/bellman_exact.py      # reduced model: original rounding vs exact
 python scripts/platoon_rule.py       # matched-count counterfactuals (~8 min on 16 cores)
 python scripts/spatial_value.py      # closed-loop planner, full vs queue-only state
 python scripts/seed_study.py         # 10 training seeds x 3 variants
+python scripts/dqn_vs_planner.py     # seed-averaged DQN vs the exact planner
 python scripts/investigation_figures.py
 ```
 

@@ -5,6 +5,23 @@ report's snapshot and is unchanged. New results are in `outputs/investigation/`;
 listed in [`CHANGELOG.md`](CHANGELOG.md). All runs used the CTM, signal rules, demand profiles,
 seeds and training budget of the report.
 
+**Summary.**
+
+1. **The snapshot reproduces exactly.** Two defects were found and fixed: rounding in the reduced
+   Bellman model, and a stress test that wrote into the snapshot (§1–2).
+2. **When positions change the optimal switch.** An exact full-CTM planner answers this. The
+   answer is a parameter-free delay rule: wait for a green-side platoon only if it arrives within
+   τ\* = n_A(2L + (g_min − n_B/μ)⁺)/(n_A + n_B). Request the switch for a red-side platoon within
+   the lost time L of its arrival. The rule matches the exact boundary within 1 s in 97.5% of
+   matched states (§3).
+3. **What positions are worth in closed loop.** About 5% of total vehicle-time on 150–600 m roads,
+   on top of a 8–16% gain from planning with the information max-pressure already has. Counting
+   moving vehicles as if queued costs about 20% (§4).
+4. **The DQN.**
+   * Its advantage over max-pressure is seed-dependent as committed (−11% to +7%).
+   * With the arrival-rate features removed it is robust: 10 of 10 seeds better, by 9.7%.
+   * It acts like a count-based controller and stays 13.5–22% above the full-state planner (§4–5).
+
 ## 1. The committed package reproduces
 
 Setup: Python 3.12, torch 2.15, numpy 2.5, pandas 3.1, on a 20-core Apple M1 Ultra.
@@ -112,10 +129,75 @@ about 1 s.
 
 ## 4. Closed-loop value of spatial information
 
-*Being completed* (`scripts/spatial_value.py`, results in the next commit). The exact planner runs
-as a controller, re-planned every second with the information the DQN observes. It is compared
-under four state views (full; all vehicles at the stop line; uniform; stopped vehicles only) with
-the DQN and the baselines, on 150, 300 and 600 m roads.
+`scripts/spatial_value.py` uses the exact planner as a controller (model-predictive control):
+* it re-plans every second over 60 s, with later switch times on a 2 s grid;
+* it holds the current arrival rate constant, which is the information the DQN observes.
+
+The planner gets four views of the same state:
+* **full:** densities and positions;
+* **stopline:** every vehicle packed against the stop line, with a matched count;
+* **uniform:** each road's vehicles spread evenly;
+* **stopped:** only vehicles in congested cells. This is what a stop-line queue detector, or the
+  max-pressure baseline, observes.
+
+Fixed-time and max-pressure are re-tuned on the validation seeds for each road length. At 150 m
+this gives the report's choice (24 s, margin 8); at 300 m 30 s / 8, and at 600 m 30 s / 5.
+Every controller satisfies the queue-capacity and service-window monitors in every case.
+
+Mean vehicle-s per case (24 held-out cases):
+
+| controller | 150 m (report) | 300 m | 600 m |
+|---|---:|---:|---:|
+| fixed-time | 5,496 | 6,727 | 8,605 |
+| max-pressure | 4,939 | 5,979 | 8,402 |
+| committed DQN | 4,786 | — | — |
+| planner, stopline view | 4,947 | 6,695 | 9,124 |
+| planner, uniform view | 4,291 | 5,917 | 8,272 |
+| planner, stopped-queue view | 4,148 | 5,340 | 7,693 |
+| **planner, full state** | **3,931** | **5,074** | **7,286** |
+
+Paired differences, seed-cluster bootstrap 95%:
+
+| comparison | 150 m | 300 m | 600 m |
+|---|---|---|---|
+| full − stopped view (value of positions of moving vehicles) | −5.2% [−285, −145], 18/24 | −5.0%, 23/24 | −5.3%, 24/24 |
+| stopped-view planner − max-pressure (planning, same information) | −16.0%, 24/24 | −10.7%, 23/24 | −8.4%, 23/24 |
+| full − stopline view (counts with the wrong positions) | −20.5%, 24/24 | −24.2%, 24/24 | −20.1%, 24/24 |
+| committed DQN − full planner | +21.8% [+723, +974], 0/24 | — | — |
+
+![Spatial value](outputs/investigation/figures/fig2_spatial_value.png)
+
+* **Most of the gap to max-pressure is planning.** A planner that sees only the stopped queues,
+  the same information max-pressure uses, already gains 8–16%. It accounts for lost time and
+  arrivals; max-pressure compares two numbers with a margin.
+* **Positions of moving vehicles are worth a steady 5%** at every road length, in 18 to 24 of 24
+  cases. The mechanism is §3.
+  * The full-state and stopped-view planners disagree at 10% of the 4,749 decision states visited
+    by max-pressure.
+  * In 94% of those disagreements, the full-state planner keeps the green while the stopped view
+    would switch. In those states a median of 2.6 vehicles is approaching on the green approach,
+    against 0.5 over all states. These are the green-side platoons of §3a, arriving within τ\*.
+* **Counting moving vehicles as queued is worse than not counting them.** The stopline view
+  treats approaching vehicles as ready to discharge, so it holds greens for traffic that is still
+  τ seconds away. In 714 of its 716 disagreements with the full planner, the full planner
+  switches and the stopline view keeps. It falls to max-pressure's level, or below it.
+* **The DQN behaves like a count-based controller.**
+  * At the visited decision states it agrees with max-pressure 92.8% of the time and with the
+    stopline planner 93.5%, but with the full planner only 83.2%.
+  * It requests a switch at 5.6% of those states, against 19.7% for the full planner.
+  * The best DQN variant of §5 (rate features zeroed, 10-seed average) costs 13.5% more than the
+    full planner (0 of 24 cases better) and 7.6% more than the stopped-view planner.
+
+  The learned policy does not yet use the density field it observes. This is consistent with the
+  report's null spatial probe (§7.4), and the probe's result is a property of the learned policy,
+  not of the problem.
+* **Switch timing beats horizon length.** A 90 s horizon with a 4 s switch grid is 2.4% worse than
+  60 s with a 2 s grid.
+
+Scope:
+* The planner is certainty-equivalent: it uses the true model, a constant-rate forecast and
+  exact state. It is a reference for what the observation allows, not a deployable controller.
+* The cost is vehicle-seconds in the modelled system, as in the report.
 
 ## 5. How robust is the DQN result? (10 training seeds, two ablations)
 
