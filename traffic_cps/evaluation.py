@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import numpy as np
 import pandas as pd
-from .core import CTMIntersection, TrafficConfig
+from .core import CTMIntersection, Phase, TrafficConfig
 from .policies import FixedTime, MaxPressure
 
 
@@ -52,9 +52,9 @@ def monitor(trace, cfg: TrafficConfig, service_window=50, min_congestion=2.0):
     }
 
 
-def rollout(policy, cfg: TrafficConfig, seed=0, profile='variable', demand=None):
+def rollout(policy, cfg: TrafficConfig, seed=0, profile='variable', demand=None, **reset_kw):
     env=CTMIntersection(cfg)
-    env.reset(seed=seed,profile=profile,demand=demand)
+    env.reset(seed=seed,profile=profile,demand=demand,**reset_kw)
     trace=[]
     while env.t < cfg.horizon:
         a=policy.act(env)
@@ -77,6 +77,29 @@ def rollout(policy, cfg: TrafficConfig, seed=0, profile='variable', demand=None)
     }
     record.update(mon)
     return record, trace
+
+
+def unsignalized_reference(cfg: TrafficConfig, seed=0, profile='variable', demand=None, **reset_kw):
+    """Vehicle-seconds of the same arrival stream with no signal conflict (Dec 2026).
+
+    Each approach is simulated with its own green held throughout (the clock is reset
+    every step, so neither g_max nor clearance applies); the arrival draws do not depend
+    on the signal, so both runs see the identical stream that ``rollout`` sees. A
+    policy's total vehicle-seconds minus this reference is the delay caused by the
+    signal (sharing the stop line, clearance losses and timing), free-flow travel and
+    entry queueing excluded.
+    """
+    total = 0.
+    for a in (0, 1):
+        env = CTMIntersection(cfg)
+        env.reset(seed=seed, profile=profile, demand=demand, **reset_kw)
+        if a == 1:
+            env.signal.phase = Phase.B_GREEN
+        while env.t < cfg.horizon:
+            env.signal.elapsed = 0
+            total += (env.density[a].sum() * cfg.dx + env.source_queue[a]) * cfg.dt
+            env.step(0)
+    return total
 
 
 def evaluate_policies(policies, cfg, seeds=(101,102,103,104,105), profiles=('variable', 'wave')):

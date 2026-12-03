@@ -118,13 +118,26 @@ class SignalController:
         return served, active_phase
 
 
+PLATOON_DEFAULTS = dict(burst=1.0, cycle=60.0, mu_up=0.5)
+
+
 class CTMIntersection:
     def __init__(self, cfg: TrafficConfig | None = None):
         self.cfg = cfg or TrafficConfig()
         self.rng = np.random.default_rng(0)
         self.reset(0)
 
-    def reset(self, seed=0, demand=None, profile=None, initial_density=None):
+    def reset(self, seed=0, demand=None, profile=None, initial_density=None, platoon=None):
+        """Start an episode.
+
+        profile "platoon" (Dec 2026 regime study): arrivals come from an upstream
+        fixed-time signal. A fraction ``burst`` of each approach's mean rate arrives in
+        platoons at rate ``mu_up`` during the upstream green, once per ``cycle`` seconds,
+        with a random offset per approach; the rest arrives uniformly. Arrivals are
+        Poisson with that intensity, and the mean rate is unchanged. Controllers and
+        planners see only the mean rate (``demand_rate``); platoons are visible only as
+        vehicles on the road. Other profiles are unchanged.
+        """
         self.rng = np.random.default_rng(seed)
         self.t = 0
         self.density = np.zeros((2, self.cfg.n_cells), dtype=np.float64)
@@ -146,6 +159,17 @@ class CTMIntersection:
             if self.base_demand.shape != (2,) or np.min(self.base_demand) < 0:
                 raise ValueError("Demand must be length 2 nonnegative rates")
         self.profile = profile or "variable"
+        self.platoon = None
+        if self.profile == "platoon":
+            p = dict(PLATOON_DEFAULTS, **(platoon or {}))
+            if not (0 <= p["burst"] <= 1 and p["cycle"] > 0 and p["mu_up"] > 0):
+                raise ValueError("Invalid platoon parameters")
+            if np.max(self.base_demand) > p["mu_up"]:
+                raise ValueError("Platoon profile needs mean rate <= upstream discharge rate mu_up")
+            p["offset"] = self.rng.uniform(0., p["cycle"], size=2)
+            self.platoon = p
+        elif platoon is not None:
+            raise ValueError("platoon parameters given for a non-platoon profile")
         self.signal_history = []
         return self.observation()
 
@@ -156,7 +180,7 @@ class CTMIntersection:
         mean-rate profile, never the random arrival realizations.
         """
         x = (self.t if t is None else t) * self.cfg.dt
-        if self.profile == "constant":
+        if self.profile in ("constant", "platoon"):
             return self.base_demand.copy()
         if self.profile == "wave":
             return np.maximum(0.03, self.base_demand * (1.0 + 0.50 * np.sin(x / 38.0 + np.array([0., 2.3]))))
@@ -164,6 +188,15 @@ class CTMIntersection:
         bias = 0.085 if int(x // 60) % 2 == 0 else -0.07
         rates = self.base_demand + np.array([bias, -bias])
         return np.maximum(0.04, rates)
+
+    def arrival_intensity(self, t=None):
+        """Poisson intensity of the arrivals; equals demand_rate except for the platoon profile."""
+        if self.profile != "platoon":
+            return self.demand_rate(t)
+        p = self.platoon
+        x = (self.t if t is None else t) * self.cfg.dt
+        on = np.mod(x + p["offset"], p["cycle"]) < p["cycle"] * self.base_demand / p["mu_up"]
+        return (1. - p["burst"]) * self.base_demand + p["burst"] * p["mu_up"] * on
 
     def receive(self, rho):
         return np.minimum(self.cfg.capacity, self.cfg.wave_speed * (self.cfg.jam_density - rho))
@@ -209,7 +242,7 @@ class CTMIntersection:
         phase_before = self.signal.phase
         clock_before = self.signal.elapsed
         legal_before = self.signal.legal_actions().copy()
-        rate = self.demand_rate()
+        rate = self.arrival_intensity()
         arrivals = (self.rng.poisson(rate * cfg.dt).astype(float)
                     if cfg.stochastic_arrivals else rate * cfg.dt)
         served, active_phase = self.signal.step(action)
