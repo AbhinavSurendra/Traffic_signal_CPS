@@ -1,8 +1,43 @@
 # Changelog
 
 `outputs/final/` (the report's snapshot) is unchanged throughout. `SHA256SUMS.txt` records the
-package as first committed (c91de82): every file under `outputs/final/` still matches it, and
-the four source files listed below differ from it on purpose.
+package as first committed (1b56bff): every file under `outputs/final/` still matches it, and
+the source and documentation files changed in the entries below differ from it on purpose.
+
+## 2026-12-02 (second round): arrival-curve rule, regime map, planner imitation
+
+`outputs/final/` is unchanged. Re-evaluating `outputs/final/dqn.pt` after these changes still
+reproduces `episode_metrics.csv` and `baseline_validation.csv` exactly (72 of 72 rows).
+Physics, the report's scenario seeds, training budget and metrics are unchanged.
+
+New options. Their defaults reproduce the original behaviour.
+
+* `CTMIntersection.reset(..., profile="platoon", platoon=dict(burst, cycle, mu_up))`: arrivals from
+  an upstream fixed-time signal (60 s cycle, discharge 0.5 veh/s by default) with the same mean
+  rate. Controllers see only the mean rate.
+  * `arrival_intensity(t)` is the Poisson intensity that `step` now draws from. It equals
+    `demand_rate(t)` for every other profile, so their random streams are unchanged; a test
+    checks this against the stored metrics.
+* `rollout(..., **reset_kw)` passes reset options through.
+* `evaluation.unsignalized_reference(cfg, seed, ...)`: vehicle-seconds of the same arrival stream
+  with no signal conflict, each approach permanently green. A policy's cost minus this is its
+  signal delay. Total vehicle-seconds include free-flow travel time, so only delay compares
+  across road lengths. This qualifies INVESTIGATION.md §4's "steady 5%" (see §6).
+
+New code:
+
+* `traffic_cps/arrival_rule.py`: the arrival-curve delay balance (ADB). It is a switching rule
+  that sees the road only as per-second stop-line arrival curves. It compares "switch now" with
+  "keep c more seconds", with exhaustive service afterwards, using point queues. Views: full,
+  stopped, stop-line, or a different view per approach.
+* Scripts:
+  * `scripts/arrival_rule_eval.py`: the rule against the stored exact-planner results;
+  * `scripts/regime_sweep.py`: value of positions across burstiness × demand × road length ×
+    lost time, with new test seeds 3101–3112 and validation seeds 1201–1206. It is resumable;
+  * `scripts/distill_planner.py`: DAgger imitation of the exact planner by the DQN's network.
+* `scripts/investigation_figures.py`: Figs. 5–7.
+* `tests/test_arrival_rule.py`: 15 tests.
+* Results: `INVESTIGATION.md` §6–8, `outputs/investigation/{arrival_rule,regime,distill}/`.
 
 ## 2026-12-02: verification, fixes and follow-up investigation
 
@@ -50,7 +85,7 @@ New code:
   * `scripts/dqn_vs_planner.py`: seed-averaged DQN variants against the exact planner;
   * `scripts/bellman_exact.py`;
   * `scripts/investigation_figures.py`.
-* `tests/test_extensions.py`: 8 tests.
+* `tests/test_extensions.py`: 9 tests.
 * Results: `INVESTIGATION.md`, `outputs/investigation/`.
 
 Documentation:

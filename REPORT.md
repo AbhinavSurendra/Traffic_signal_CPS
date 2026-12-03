@@ -13,6 +13,16 @@
 >   +7% against max-pressure.
 > * **§7.4:** an exact full-CTM planner shows when, and by how much, vehicle positions change the
 >   optimal switch.
+>
+> **Second round (same day).** [`INVESTIGATION.md`](INVESTIGATION.md) §6–8 add three results:
+>
+> * Positions matter through stop-line arrival times: a delay-balance rule on arrival curves
+>   reproduces the exact planner.
+> * A regime map shows when positions are worth something: 2–5 s of delay per vehicle, growing
+>   with lost time, platooned arrivals and road length.
+> * The DQN's network uses positions when trained to imitate the planner, so its count-like
+>   behaviour comes from its training. Compare road lengths on signal delay, not total
+>   vehicle-time.
 
 ## Abstract
 

@@ -1,0 +1,55 @@
+{
+ "teacher": "MPC-full (H 60 s, grid 2 s, current rate)",
+ "iterations": 5,
+ "init_seeds": [
+  513,
+  514,
+  515
+ ],
+ "references": {
+  "MPC-full": 3930.6,
+  "MPC-stopped": 4148.1,
+  "Max-pressure": 4939.4,
+  "Double-DQN": 4786.2
+ },
+ "students": {
+  "counts": {
+   "mean_vehicle_seconds": 4136.4,
+   "per_init_seed": {
+    "513": 4149.2,
+    "514": 4121.0,
+    "515": 4139.1
+   },
+   "vs_mpc_full_pct": 5.24,
+   "vs_mpc_stopped_pct": -0.28,
+   "vs_max_pressure_pct": -16.26,
+   "vs_committed_dqn_pct": -13.58,
+   "final_on_policy_agreement": 0.919,
+   "monitors_ok": true
+  },
+  "full": {
+   "mean_vehicle_seconds": 3914.9,
+   "per_init_seed": {
+    "513": 3917.3,
+    "514": 3902.4,
+    "515": 3925.1
+   },
+   "vs_mpc_full_pct": -0.4,
+   "vs_mpc_stopped_pct": -5.62,
+   "vs_max_pressure_pct": -20.74,
+   "vs_committed_dqn_pct": -18.2,
+   "final_on_policy_agreement": 0.985,
+   "monitors_ok": true
+  }
+ },
+ "full_minus_counts": {
+  "mean": -221.5,
+  "percent": -5.35,
+  "ci95_seed_cluster": [
+   -292.6,
+   -150.8
+  ],
+  "wins": 21,
+  "n": 24
+ }
+}

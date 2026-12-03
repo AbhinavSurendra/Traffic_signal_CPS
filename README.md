@@ -17,7 +17,19 @@ This is a reproducible **research prototype**, not a production traffic-signal c
 
 Code changes are listed in [`CHANGELOG.md`](CHANGELOG.md); new results are in `outputs/investigation/`.
 
+A second round (INVESTIGATION.md §6–8) covers three more items:
+
+* `traffic_cps/arrival_rule.py`: a delay-balance rule on stop-line arrival curves. It matches
+  the exact planner within 1% in closed loop.
+* `scripts/regime_sweep.py`: when vehicle positions are worth something, across arrival
+  burstiness, demand, road length and lost time.
+* `scripts/distill_planner.py`: whether the DQN's network can learn to use positions when it
+  imitates the planner.
+
 ```bash
+python scripts/arrival_rule_eval.py  # rule vs stored exact-planner results (~1 min)
+python scripts/regime_sweep.py       # regime map (~40 min on 18 workers; resumable)
+python scripts/distill_planner.py    # DAgger imitation of the exact planner
 python scripts/bellman_exact.py      # reduced model: original rounding vs exact
 python scripts/platoon_rule.py       # matched-count counterfactuals (~8 min on 16 cores)
 python scripts/spatial_value.py      # closed-loop planner, full vs queue-only state
@@ -73,6 +85,7 @@ Outputs are CSV tables, a PyTorch checkpoint, configuration JSON, and figures un
 - `traffic_cps/evaluation.py`: independently recorded metrics and temporal monitoring
 - `traffic_cps/bellman.py`: reduced dynamic programming, no learned surrogate (exact queues by default since Dec 2026)
 - `traffic_cps/planner.py`: exact finite-horizon first-action values on the full CTM state (schedule enumeration)
+- `traffic_cps/arrival_rule.py`: arrival-curve delay-balance switching rule (Dec 2026, INVESTIGATION.md §6)
 - `traffic_cps/figures.py`: figure generation and test-state projections
 - `tests/test_system.py`: CFL, mass conservation, timing, repeatability, DP
 - `run_experiments.py`: end-to-end experiment runner

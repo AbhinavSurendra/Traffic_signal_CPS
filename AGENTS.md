@@ -69,6 +69,15 @@ Do not commit credentials, raw personal/course files, private classmate work, `.
 * `bellman.py` now uses exact queues (`ReducedConfig(bin_width=1.0)` reproduces the snapshot);
 * `stress_test.py` writes to `outputs/stress/`.
 
+Second round (same day, INVESTIGATION.md §6–8):
+
+* `traffic_cps/arrival_rule.py`: an arrival-curve delay-balance rule. It reproduces the exact
+  planner in closed loop and shows that positions matter through stop-line arrival times.
+* `scripts/regime_sweep.py`: a regime map with the new `profile="platoon"` arrivals.
+* `scripts/distill_planner.py`: DAgger imitation of the planner by the DQN's network.
+* Compare road lengths on **signal delay**: total vehicle-seconds minus
+  `evaluation.unsignalized_reference`. Total vehicle-seconds include free-flow travel time.
+
 ## Independent confirmation before publication
 
 The packaging session reproduced the committed reference `episode_metrics.csv` exactly (all 72 policy x demand-case rows equal) by loading `outputs/final/dqn.pt` with `--no-train --eval-seeds 12 --horizon 300`. The 8 automated tests passed, and an 8-episode / 2-seed smoke training run succeeded. These checks verify computational consistency, not physical realism beyond the stated model.
