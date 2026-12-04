@@ -1,0 +1,56 @@
+{
+  "platform": "Linux",
+  "python": "3.8.10",
+  "numpy": "1.24.4",
+  "cases": 60,
+  "horizon_s": 40,
+  "closure_s": 4,
+  "refinements": [
+    [
+      2,
+      40
+    ],
+    [
+      4,
+      40
+    ],
+    [
+      1,
+      50
+    ],
+    [
+      4,
+      50
+    ]
+  ],
+  "by_demand": {
+    "dry": {
+      "cases": 20,
+      "placement_flips": 2,
+      "inlet_cap_flips": 0,
+      "robust_placement_flips": 2,
+      "robust_inlet_cap_flips": 0,
+      "max_placement_gap_change": 12.750000000000078,
+      "max_inlet_cap_gap_change": 0.0
+    },
+    "moderate": {
+      "cases": 20,
+      "placement_flips": 1,
+      "inlet_cap_flips": 1,
+      "robust_placement_flips": 1,
+      "robust_inlet_cap_flips": 0,
+      "max_placement_gap_change": 50.15999999999997,
+      "max_inlet_cap_gap_change": 44.49999999999994
+    },
+    "high": {
+      "cases": 20,
+      "placement_flips": 1,
+      "inlet_cap_flips": 1,
+      "robust_placement_flips": 1,
+      "robust_inlet_cap_flips": 1,
+      "max_placement_gap_change": 53.76000000000005,
+      "max_inlet_cap_gap_change": 48.10000000000008
+    }
+  },
+  "dqn_cases": 4
+}

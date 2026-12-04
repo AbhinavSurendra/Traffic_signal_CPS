@@ -4,6 +4,17 @@
 package as first committed (1b56bff): every file under `outputs/final/` still matches it, and
 the source and documentation files changed in the entries below differ from it on purpose.
 
+## 2026-12-04: Matched inlet and admission intervention
+
+- Added a matched-placement panel and a fixed-density inlet cap to distinguish relocated traffic from delayed admission. Preserved the control clock during mesh and horizon refinement.
+- Ran the experiment and all 36 tests on the remote Linux machine. Four placement reversals and one same-density cap reversal survived refinement. Published the raw costs and gated DQN probes under outputs/investigation/inlet_counterfactual/.
+
+## 2026-12-04: Physical boundary and Bellman-to-DQN study
+
+- Added analytical red-shock, green-release, and blocked-inlet checks, and a matched-state study that holds the control clock fixed under PDE mesh refinement. The study compares CTM, count-only Bellman, arrival-curve Bellman, ADB and the trained DQN.
+- Added optional physical-time discounting to CTM schedule costs and optional multi-step targets to DQN. The one-step setting remains the default and reproduced the prior weights and logs in a same-environment comparison.
+- Ran the paired one-step/eight-step screen and documented its negative result and the arrival-curve limitation in INVESTIGATION.md, section 9. All 35 tests pass. All 14 reference files match their original checksums.
+
 ## 2026-12-02 (second round): arrival-curve rule, regime map, planner imitation
 
 `outputs/final/` is unchanged. Re-evaluating `outputs/final/dqn.pt` after these changes still

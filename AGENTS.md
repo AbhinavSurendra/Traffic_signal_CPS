@@ -80,4 +80,6 @@ Second round (same day, INVESTIGATION.md §6–8):
 
 ## Independent confirmation before publication
 
+The later boundary-flux and Bellman-to-DQN extensions are in INVESTIGATION.md sections 9–10. Section 10 holds initial density fixed while imposing a temporary inlet cap, and separately relocates congestion at fixed counts and stop-line density. One inlet-cap reversal survives mesh and horizon refinement. Use the designated remote resource for future numerical runs, and keep its connection details out of version control. The next task is to test whether a receiving-constrained arrival estimate recovers the CTM action gap on these cases.
+
 The packaging session reproduced the committed reference `episode_metrics.csv` exactly (all 72 policy x demand-case rows equal) by loading `outputs/final/dqn.pt` with `--no-train --eval-seeds 12 --horizon 300`. The 8 automated tests passed, and an 8-episode / 2-seed smoke training run succeeded. These checks verify computational consistency, not physical realism beyond the stated model.

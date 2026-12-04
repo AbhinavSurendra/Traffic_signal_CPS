@@ -133,11 +133,13 @@ class CTMPlanner:
         return int(qs < qk - 1e-9)
 
 
-def simulate(rho0, q0, served, lam, cfg):
+def simulate(rho0, q0, served, lam, cfg, *, discount_per_second=1.0, entrance_caps=None):
     """Vehicle-seconds of each schedule; replicates CTMIntersection.step for deterministic arrivals.
 
     rho0 (2, n) densities, q0 (2,) source queues, served (S, H) in {-1, 0, 1},
-    lam (H, 2) arrival rates.
+    lam (H, 2) arrival rates. Discounting, when requested, uses physical time.
+    entrance_caps optionally sets an additional admission limit in veh/s at
+    each step for each approach; vehicles held back remain in the source queue.
     """
     S, H = served.shape
     rho = np.repeat(np.asarray(rho0, float)[None], S, axis=0)
@@ -145,12 +147,20 @@ def simulate(rho0, q0, served, lam, cfg):
     cost = np.zeros(S)
     dt, dx, vf, w, kj = cfg.dt, cfg.dx, cfg.free_speed, cfg.wave_speed, cfg.jam_density
     cap, sat = cfg.capacity, cfg.saturation_rate
+    if entrance_caps is not None:
+        entrance_caps = np.asarray(entrance_caps, dtype=float)
+        if (entrance_caps.shape != (H, 2) or not np.isfinite(entrance_caps).all()
+                or np.any(entrance_caps < 0)):
+            raise ValueError("entrance_caps must be finite nonnegative rates of shape (H, 2)")
     for k in range(H):
-        cost += (rho.sum(axis=2).sum(axis=1) * dx + q.sum(axis=1)) * dt
+        occupancy = rho.sum(axis=2).sum(axis=1) * dx + q.sum(axis=1)
+        cost += occupancy * dt * discount_per_second ** (k * dt)
         arr = lam[k] * dt
         send = np.minimum(cap, vf * rho)
         recv = np.minimum(cap, w * (kj - rho))
         f_in = np.minimum((q + arr[None, :]) / dt, recv[:, :, 0])
+        if entrance_caps is not None:
+            f_in = np.minimum(f_in, entrance_caps[k])
         f_int = np.minimum(send[:, :, :-1], recv[:, :, 1:])
         f_out = np.minimum(send[:, :, -1], sat) * (served[:, k][:, None] == np.arange(2)[None, :])
         flux = np.concatenate([f_in[:, :, None], f_int, f_out[:, :, None]], axis=2)

@@ -4,6 +4,10 @@ This is a reproducible **research prototype**, not a production traffic-signal c
 
 ## Repository guide for a local agent
 
+The [PDE–Bellman–DQN follow-up](INVESTIGATION.md#9-connecting-the-pde-boundary-fluxes-optimal-switching-and-learned-values) adds boundary benchmarks, a mesh-controlled switching comparison, and a paired eight-step DQN screen. Run it with [scripts/physical_chain.py](scripts/physical_chain.py).
+
+The [matched inlet study](INVESTIGATION.md#10-can-inlet-admission-alone-reverse-the-preferred-switch) separates congestion placement from entry admission and records which first-action reversals survive mesh and horizon refinement. Run it with [scripts/inlet_counterfactual.py](scripts/inlet_counterfactual.py).
+
 **Start with [`AGENTS.md`](AGENTS.md)** for explicit verification tasks, expected scientific limitations, and commands to run without overwriting reported results. The experiment report is [`REPORT.md`](REPORT.md) ([PDF](REPORT.pdf)). `outputs/final/` contains the snapshot used by the report, including `dqn.pt`, CSVs and generated figures. Do not treat the report as a claim of production-ready signal control or proven full-CTM optimality.
 
 **Follow-up (Dec 2026):** [`INVESTIGATION.md`](INVESTIGATION.md) covers several items:

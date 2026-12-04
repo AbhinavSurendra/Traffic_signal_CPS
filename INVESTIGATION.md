@@ -515,3 +515,107 @@ the density field. Other possible remedies are untested here:
 * longer training;
 * n-step or λ-returns that reach the 10–20 s consequences;
 * the arrival-curve features of §6 as inputs.
+
+## 9. Connecting the PDE boundary fluxes, optimal switching, and learned values
+
+This extension uses the same 150 m intersection and the same one-second control clock as the reference. The control question is which legal first action gives less total vehicle-time over the same 40 s horizon. The numerical method, the model reduction, and the learned value estimate each have a separate check.
+
+### Boundary conditions and numerical solution
+
+Let the triangular flux have sending function \(D(\rho)=\min(v_f\rho,Q_{\max})\) and receiving function \(S(\rho)=\min(Q_{\max},w(\rho_{\rm jam}-\rho))\). The Godunov flux inside the link is \(\min(D(\rho_L),S(\rho_R))\). For a time step \(\Delta t\), upstream source queue \(q\), and incoming count \(A\), the entrance flux is
+\[
+F_{\rm in}=\min((q+A)/\Delta t,S(\rho_{\rm first})),
+\qquad q^+=q+A-\Delta t\,F_{\rm in}.
+\]
+The stop line is a time-dependent downstream supply: \(F_{\rm out}=\min(D(\rho_{\rm last}),\mu)\) on green and zero during red, yellow and all-red. The sink beyond the stop line has unlimited capacity. Yellow has zero discharge in this model. These boundary fluxes and the discrete signal clock define the transition together. Adding both entrance queues to the on-road mass leaves only external arrivals and stop-line departures in the total mass balance.
+
+Independent checks on a 600 m link used 15, 7.5, 3.75 and 1.875 m cells and scaled the PDE time step to maintain the same CFL number:
+
+- With 0.02 veh/m initially and a 0.30 veh/s inflow, a green road stayed at uniform density. On red, the Rankine–Hugoniot speed was \((0-0.30)/(0.15-0.02)=-2.31\) m/s. The integrated density errors against exact cell averages at 30 s were 0.144, 0.179, 0.053 and 0.054 vehicles. The sequence is nonmonotone. Mass residuals were at most \(1.1\times10^{-14}\) vehicles.
+- Opening a jammed road released exactly 11.2 vehicles in 20 s. The congested branch predicts a clearing disturbance traveling upstream at 5 m/s. Integrated density error fell from 2.27 to 0.93 vehicles across the same meshes.
+- A completely jammed red road admitted zero from the source in the first step. All 0.30 new vehicles stayed in the source queue. A positive source queue alone is insufficient evidence of spillback because a Poisson arrival can exceed entrance capacity even on an empty road.
+
+### One switching problem, three state representations
+
+Write \(x=(\rho,q,\sigma,c)\) for both density fields, source queues, signal mode and clock. Let \(G(x,u,\lambda)\) advance the CTM and automaton one control second for a specified deterministic forecast \(\lambda\). With \(N(x)=\sum_a(q_a+\Delta x\sum_i\rho_{ai})\) and one-second decisions, the undiscounted deterministic Bellman recursion is
+\[
+V_h(x)=\min_{u\in\mathcal U(\sigma,c)}
+\{N(x)+V_{h-1}(G(x,u,\lambda))\},\qquad V_0=0.
+\]
+At finer meshes the stage cost instead sums pre-step occupancy times the PDE substep within that control second. Enumerating all 972 legal 40 s schedules at the chosen initial green age of 8 s implements this recursion for the frozen forecast. Boundary arrivals and traffic transitions advance on the fine mesh, while phase changes stay on the same one-second clock.
+
+The first-action gap \(\Delta=Q_{\rm switch}-Q_{\rm keep}\) is measured in vehicle-seconds and a negative gap favors a switch. The count-only Bellman model here uses the same 8–40 s green bounds and 5 s clearance, including a one-second point-queue step. It puts the total per-approach counts into point queues. An intermediate model uses ADB's estimated arrivals but exhaustively searches the same legal schedules as CTM. It uses ADB's post-service queue cost, so comparison to ADB isolates the effect of the continuation choice within that point-queue model.
+
+| Test | What the controlled comparison shows |
+| --- | --- |
+| 42 matched platoon states | The full CTM switched in 19 states. The count-only model kept in all 42. The arrival-curve Bellman model and ADB agreed with the undiscounted CTM on all 42 in this panel. The committed DQN agreed on 27/42, with mean first-action regret of 1.72 vehicle-s under the CTM benchmark. These idealized states are different from the DQN's stochastic training trajectories. |
+| 16 matched jam states | Shifting 13.5 congested vehicles on green upstream by 60 m closes the entrance supply from 0.5625 to 0 veh/s. Both placements have identical estimated ADB curves and identical approach counts and source queues. For each tested opposing queue, the CTM gap fell by 84 vehicle-s at 15 m resolution. For example, with 12 vehicles on red, it fell from 98 to 14 vehicle-s. Both remained keep decisions. Optimizing all continuations on the supplied arrival curves still cannot distinguish the pair. |
+| Control mesh and discount | All 58 preferred actions agreed across the 15, 7.5 and 3.75 m meshes. The largest 15 m versus 3.75 m gap difference was 1.74 vehicle-s. Applying the DQN's per-second discount of 0.995 to deterministic schedule costs changed two preferred actions. The finite-horizon forecast and the stochastic training task differ even when discounting matches. |
+
+In the jam experiment, moving the dense block changes both access to the entrance and the initial demand at the stop line. The result establishes that the implemented arrival-curve projection loses decision-relevant cost information in these states. It does not isolate a causal effect of entrance blockage by itself.
+
+### Learned value and a controlled training intervention
+
+The DQN learns reward values with reward \(-N(x)/50\), discount 0.995, a legal-action mask, and a stochastic arrival environment. Its action is the larger reward value, which has the opposite sign convention from the cost gap. We compare actions and regret under the deterministic reference instead of treating the two numerical value functions as interchangeable.
+
+The optional eight-step target accumulates eight observed discounted rewards before applying the masked Double-DQN bootstrap. It uses the exploratory behavior trajectory for those rewards. Thus it changes both how far the target looks and how many exploratory actions can enter a target. This is a controlled check of this training recipe, not a test of every multi-step RL method.
+
+Three paired initialization and training seeds used 180 episodes of 300 s each. Both rules used the same simulator and exploration schedule. The fresh evaluation used seeds 4101–4112 crossed with variable and wave demand. The two baseline settings were frozen at the previously selected 24 s and 8 vehicles.
+
+| Training seed | One-step mean cost [vehicle-s] | Eight-step mean cost [vehicle-s] | Eight-step excess |
+| --- | ---: | ---: | ---: |
+| 513 | 4,785.67 | 5,806.63 | 1,020.96 |
+| 913 | 4,417.32 | 5,604.11 | 1,186.79 |
+| 1313 | 4,914.05 | 5,309.42 | 395.37 |
+
+The eight-step variant raised mean cost in all three runs. The fixed-time and queue-pressure references averaged 5,938.29 and 5,133.74 vehicle-s, respectively. The committed checkpoint averaged 4,883.40. The eight-step policies requested switches on at most one of the 42 matched platoon states per run, while CTM favored 19. These results provide no evidence that this change improves the policy. They do not establish convergence or identify why training behaved this way.
+
+### Reproduction
+
+Run in the project Python environment using fresh output directories:
+
+```sh
+python scripts/physical_chain.py --study learning --output outputs/physical_chain/learning
+python scripts/physical_chain.py --output outputs/physical_chain/matched \
+  --checkpoint-dir outputs/physical_chain/learning
+python -m pytest -q
+```
+
+The first command saves the six checkpoints, training traces and held-out episodes. The second writes the boundary tests, both first-action costs, reduced gaps, DQN actions and regrets, and a vector PDF. It also works with the committed checkpoint alone by omitting the checkpoint directory. All new simulations ran locally on CPU. Outputs are under the ignored `outputs/physical_chain/` tree.
+
+Next, construct pairs with the same near-stop-line demand as well as the same counts, varying entrance receiving supply independently. Locate cases where the sign of the gap changes and score them against an anticipatory scheduling baseline. Use trajectory-based arrival curves or a link transmission reduction as the next physical model comparison. The matched results above justify those steps without treating an inaccurate cost gap as a demonstrated control failure.
+
+## 10. Can inlet admission alone reverse the preferred switch?
+
+The previous congested pair changed both entrance supply and the initial stop-line state. The new panel fixes the downstream 45 m of both approaches, per-road mass, source queues, rates, signal mode and elapsed green within each pair. On the green approach a 15 m jam-density slab occupies either [0, 15] m or [45, 60] m from the entrance. The first placement has zero initial receiving supply and the second has free entrance supply. Both put 2.25 vehicles into the same immediate backlog in the implemented arrival-curve projection, so the two projected curves agree exactly up to numerical tolerance.
+
+Relocating the slab also changes when its own vehicles can arrive downstream. To separate that effect from admission, a separate intervention holds the **entire initial density field fixed** and enforces a zero entrance admission cap on the green approach for the first four seconds. Vehicles stay in its source queue during the closure. A dry control sets both demand and source queues to zero and checks that metering has no effect on either cost. The artificial four-second cap measures a boundary-admission effect and is distinct from the endogenous duration of a real queue reaching the inlet.
+
+The 60-case panel crosses green ages 8 and 24 s, current-green stop-line masses 0 and 2 vehicles, red queues of 2–10 vehicles in steps of two, and three upstream conditions. The dry condition has zero demand. The other conditions start with two vehicles in the green source queue and forecast green/red rates of (0.20, 0.22) or (0.30, 0.22) veh/s. Each case computes both first-action costs on the 15 m CTM with the exact one-second legal schedule grid and a 40 s deterministic horizon. Opposite strict preferences are then tested at 7.5 m and 3.75 m and at a 50 s horizon, while retaining the one-second control clock. Only placement reversals that retain their direction in all four checks enter the committed DQN probe. This is a finite set of counterfactuals, with the deterministic forecast and the modeled vehicle-time objective held fixed.
+
+The study checks downstream density equality and per-road mass on setup, compares each winning unmetered schedule against a step-by-step environment replay, audits mass balance, checks equality of the arrival curves and verifies that exhaustive search on those curves reaches cost no higher than ADB's continuation for either first action.
+
+Run from the repository root in the project Python environment. Use the designated remote machine for the numerical work and tests.
+
+```sh
+python -m pytest -q
+python scripts/inlet_counterfactual.py --output outputs/inlet_run
+```
+
+### Remote results
+
+The remote Linux run used Python 3.8.10 and NumPy 1.24.4. All 36 tests passed. The largest mass residual in the independent winning-schedule replays was \(7.1\times 10^{-15}\) vehicles.
+
+| Upstream condition | Placement reversals | Same-density inlet-cap reversals | Inlet-cap reversals surviving mesh and horizon checks |
+| --- | ---: | ---: | ---: |
+| Dry | 2/20 | 0/20 | 0 |
+| Moderate | 1/20 | 1/20 | 0 |
+| High | 1/20 | 1/20 | 1 |
+
+All four placement reversals survived the refinement checks. The dry placement reversals occur without inlet traffic and therefore demonstrate an effect of the relocated vehicles themselves. The four-second cap has exactly zero effect in the dry controls. At moderate rates the cap flips the decision at 40 s but both cap settings favor keep at 50 s.
+
+**Admission alone can reverse the decision in this model.** With 24 s already spent on the green, zero stopped vehicles on green, two vehicles at the red stop line, and green/red inflows of 0.30/0.22 veh/s, the 40 s CTM cost gap \(Q_{\rm switch}-Q_{\rm keep}\) changes from **+37.06** to **−8.04 vehicle-s** under the cap, with the same initial road densities. On the 3.75 m mesh and 50 s horizon it changes from **+22.87** to **−8.64 vehicle-s**. This is one robust reversal in a controlled panel. Real inlet blockage can clear at a time that depends on the evolving density and signal, whereas the intervention fixes its duration.
+
+The count-only Bellman and arrival-curve Bellman each give identical values within every placement pair. The committed DQN kept green in all eight states comprising the four robust placement pairs. It agrees with one state of each pair and misses the other, incurring 4.25–8.04 vehicle-s of CTM first-action regret when it misses. These constructed states are a diagnostic and do not establish the policy's behavior under stochastic spillback.
+
+The raw first-action values, refinement checks and DQN probes are in [outputs/investigation/inlet_counterfactual](outputs/investigation/inlet_counterfactual/). The next comparison should replace ADB's capacity-only entrance forecast with a receiving-constrained estimate and use the robust cases to test whether the revised estimate recovers the sign and size of the CTM gap.

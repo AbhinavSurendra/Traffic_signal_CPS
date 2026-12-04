@@ -29,8 +29,19 @@ class DQNPolicy:
         return int(np.argmax(logits))
 
 
+def _replay_transition(pending, gamma):
+    """Consume the oldest start and use the pending suffix as its return."""
+    first_obs, first_action = pending[0][:2]
+    _, _, _, next_obs, done, next_mask = pending[-1]
+    discounted_reward = sum(gamma ** i * step[2] for i, step in enumerate(pending))
+    bootstrap = 0.0 if done else gamma ** len(pending)
+    pending.popleft()
+    return first_obs, first_action, discounted_reward, next_obs, bootstrap, next_mask
+
+
 def train_dqn(cfg: TrafficConfig, episodes=160, seed=513, outfile="outputs/dqn.pt",
-              episode_horizon=300, warmup=700, learning_rate=7e-4, bootstrap_truncation=False):
+              episode_horizon=300, warmup=700, learning_rate=7e-4, bootstrap_truncation=False,
+              *, n_step=1):
     """Train a masked double-DQN.
 
     The episode ends only at the time limit; there is no terminal state. With
@@ -38,7 +49,11 @@ def train_dqn(cfg: TrafficConfig, episodes=160, seed=513, outfile="outputs/dqn.p
     drops the bootstrap term, as if the system were empty afterwards, while the
     observation carries no time-to-go. True keeps the bootstrap at the time limit
     (Pardo et al., 2018), the standard treatment for a continuing task.
+    Multi-step targets use observed rewards under the behavior policy, then
+    bootstrap using the masked Double-DQN rule at the final observation.
     """
+    if not isinstance(n_step, int) or n_step < 1:
+        raise ValueError("n_step must be a positive integer")
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -54,6 +69,7 @@ def train_dqn(cfg: TrafficConfig, episodes=160, seed=513, outfile="outputs/dqn.p
     logs = []
     for epi in range(episodes):
         s = env.reset(seed=seed + epi, profile="variable" if epi%3 else "wave")
+        pending = deque()
         reward_sum = 0.
         for t in range(episode_horizon):
             valid = env.signal.legal_actions()
@@ -67,7 +83,12 @@ def train_dqn(cfg: TrafficConfig, episodes=160, seed=513, outfile="outputs/dqn.p
                     a = int(np.argmax(logits))
             s2, r, done, _ = env.step(a)
             next_mask = env.signal.legal_actions().copy()
-            buf.append((s, a, r, s2, 0.0 if bootstrap_truncation else float(done), next_mask))
+            pending.append((s, a, r, s2, done and not bootstrap_truncation, next_mask))
+            if len(pending) == n_step:
+                buf.append(_replay_transition(pending, gamma))
+            if done or t + 1 == episode_horizon:
+                while pending:
+                    buf.append(_replay_transition(pending, gamma))
             s = s2
             reward_sum += r
             step_global += 1
@@ -77,12 +98,12 @@ def train_dqn(cfg: TrafficConfig, episodes=160, seed=513, outfile="outputs/dqn.p
                 ac = torch.as_tensor([b[1] for b in batch],dtype=torch.long)
                 rw = torch.as_tensor([b[2] for b in batch],dtype=torch.float32)
                 sp = torch.as_tensor(np.asarray([b[3] for b in batch]),dtype=torch.float32)
-                dn = torch.as_tensor([b[4] for b in batch],dtype=torch.float32)
+                bootstrap = torch.as_tensor([b[4] for b in batch],dtype=torch.float32)
                 mk = torch.as_tensor(np.asarray([b[5] for b in batch]),dtype=torch.bool)
                 with torch.no_grad():
                     next_a = main(sp).masked_fill(~mk, -1e9).argmax(1, keepdim=True)
                     next_q = target(sp).gather(1,next_a).squeeze(1)
-                    expected = rw + gamma*(1-dn)*next_q
+                    expected = rw + bootstrap*next_q
                 q = main(st).gather(1,ac[:,None]).squeeze(1)
                 loss = nn.functional.smooth_l1_loss(q,expected)
                 opt.zero_grad()
@@ -97,7 +118,7 @@ def train_dqn(cfg: TrafficConfig, episodes=160, seed=513, outfile="outputs/dqn.p
     p.parent.mkdir(parents=True,exist_ok=True)
     torch.save({"state_dict":main.state_dict(), "obs_dim":env.observation_dim,
                 "config":vars(cfg), "seed":seed, "episodes":episodes,
-                "bootstrap_truncation":bootstrap_truncation}, p)
+                "bootstrap_truncation":bootstrap_truncation, "n_step":n_step}, p)
     return DQNPolicy(main), logs
 
 
