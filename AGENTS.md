@@ -2,6 +2,8 @@
 
 ## Final class-project priority — close the theory–numerics–RL loop (2026-12-04)
 
+Status: the focused class-project pass is complete. See [INVESTIGATION.md section 11](INVESTIGATION.md#11-final-comparison-of-physical-theory-optimal-ctm-actions-and-learned-values) and the [active manuscript](report/final_report.pdf) for the landscapes, frozen-policy value checks, bounded inlet audit and reproducibility commands. Further congestion-model development and additional RL training belong to a separate research extension.
+
 The project owner's clarified primary goal is **a quantitative match between independently derived physical optimal-control theory and numerical optimal control, followed by a physical interpretation of the reward-trained RL network**. The goal is not to develop the most general traffic model or maximize RL performance. This priority supersedes the order of implementation priorities P0–P3 below, while retaining their scientific safeguards and the question-driven roadmap.
 
 ### Required final diagnostic (highest priority)

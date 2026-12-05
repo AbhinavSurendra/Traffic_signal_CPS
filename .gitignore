@@ -22,3 +22,4 @@ outputs/*
 # Generated local files
 *.log
 *.tmp
+report/build/

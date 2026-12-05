@@ -4,6 +4,10 @@ This is a reproducible **research prototype**, not a production traffic-signal c
 
 ## Repository guide for a local agent
 
+**CSCI 513 final report:** [PDF](report/final_report.pdf), [LaTeX source](report/final_report.tex), and [numerical provenance and build commands](report/RESULTS.md). [HANDOFF.md](HANDOFF.md) records the recovery and current project status.
+
+The [final theory–CTM–DQN diagnostic](INVESTIGATION.md#11-final-comparison-of-physical-theory-optimal-ctm-actions-and-learned-values) compares common-state switching landscapes and independently evaluates the frozen network's first-action values. Its [data and figures](outputs/investigation/final_diagnostics/) include paired returns and the bounded inlet audit.
+
 The [PDE–Bellman–DQN follow-up](INVESTIGATION.md#9-connecting-the-pde-boundary-fluxes-optimal-switching-and-learned-values) adds boundary benchmarks, a mesh-controlled switching comparison, and a paired eight-step DQN screen. Run it with [scripts/physical_chain.py](scripts/physical_chain.py).
 
 The [matched inlet study](INVESTIGATION.md#10-can-inlet-admission-alone-reverse-the-preferred-switch) separates congestion placement from entry admission and records which first-action reversals survive mesh and horizon refinement. Run it with [scripts/inlet_counterfactual.py](scripts/inlet_counterfactual.py).

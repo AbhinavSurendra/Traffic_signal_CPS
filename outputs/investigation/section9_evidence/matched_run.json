@@ -1,0 +1,19 @@
+{
+  "study": "physics",
+  "episodes": 180,
+  "git_commit": "78ee1709e9a7e4d69edd864011cf8166fe568aa1",
+  "numpy": "2.5.5",
+  "torch": "2.15.0",
+  "source_sha256": {
+    "scripts/physical_chain.py": "1f4c3f395c9dce2ead24f35bc82366e09d8b3ba6146431b131ded48c8dd4d28e",
+    "traffic_cps/core.py": "6461a12bdeb3561c7c78af3e96d9def667135575eaa5c40fb6c4af6a5281d3de",
+    "traffic_cps/planner.py": "0d2d75309c59c25606c02fa81ba9d263bd9abf47c9f15f03a9dc09585e662309",
+    "traffic_cps/rl.py": "ca8a3ad20bedb23e6d3cacdbbdb2c703ec19e3937c027297cf32c975b087e33d"
+  },
+  "boundary_checks": {
+    "initial_red_jam_mass": 22.5,
+    "red_source_after_one_step": 0.3
+  },
+  "schedules": 972,
+  "discount": 0.995
+}

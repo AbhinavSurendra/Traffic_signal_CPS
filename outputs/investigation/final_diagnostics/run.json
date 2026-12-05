@@ -1,0 +1,83 @@
+{
+  "horizon": 40,
+  "gamma": 0.995,
+  "near_tie_veh_s": 1.0,
+  "mc_horizons": [
+    40,
+    180
+  ],
+  "trials": 160,
+  "mc_seed_base": 20261205,
+  "bootstrap_draws": 4000,
+  "visit_seeds": [
+    5101,
+    5102,
+    5103,
+    5104
+  ],
+  "source_hash": "63900fa413dc6d0ed145980d8d42df1eb371b236cfe9611d55d7b485edc58e55",
+  "pinned": "bc6759a5e7cdb3ab1a91222717626e6fa0ed447a9a03ac28d473dfca0e8ff5e8",
+  "source_sha256": {
+    "traffic_cps/core.py": "6461a12bdeb3561c7c78af3e96d9def667135575eaa5c40fb6c4af6a5281d3de",
+    "traffic_cps/planner.py": "23ae7bd52c5ec81ffbd111eba65dcfdf1088cd8bc041b6db0d6d49da6d0d20f2",
+    "traffic_cps/rl.py": "ca8a3ad20bedb23e6d3cacdbbdb2c703ec19e3937c027297cf32c975b087e33d",
+    "traffic_cps/arrival_rule.py": "3ecbc149fdd604f5fdf622a2f29dd47f19608d6dd896d2469daec0edff1801fe",
+    "traffic_cps/bellman.py": "2e4c11b9e90135a9fed9dff8ecead69e111aaa7111e735aebe22828687629bc4"
+  },
+  "checkpoints": {
+    "dqn": {
+      "path": "outputs/final/dqn.pt",
+      "kind": "reward",
+      "sha256": "ae3349f29a6552367791da3bdb68a5bc1626a7a159637ad6853b160f0ad280b0"
+    },
+    "rate_free_513": {
+      "path": "outputs/investigation/seed_study/ckpt/no_rate_obs_s513.pt",
+      "kind": "rate_free",
+      "sha256": "20afb328e95caa11874d9175b47cebce5e1bb41829c46c49015304cc904feb1f"
+    },
+    "student_full_513": {
+      "path": "outputs/investigation/distill/ckpt/full_s513.pt",
+      "kind": "student_full",
+      "sha256": "422c2cf330f3cbad19c96f4a2e4cb519603ffc41f51ca1771058f476078c535b"
+    },
+    "student_counts_513": {
+      "path": "outputs/investigation/distill/ckpt/counts_s513.pt",
+      "kind": "student_counts",
+      "sha256": "8526bc4e7d292fd7cd19bfce9b82969b696eebcb87480edb0e06ce10008460bd"
+    },
+    "rate_free_514": {
+      "path": "outputs/investigation/seed_study/ckpt/no_rate_obs_s514.pt",
+      "kind": "rate_free",
+      "sha256": "4ca15eb8c3e770c25736ff38dd3e45b19e8243d556f0dbc2f661c3f2d69808ac"
+    },
+    "student_full_514": {
+      "path": "outputs/investigation/distill/ckpt/full_s514.pt",
+      "kind": "student_full",
+      "sha256": "92de0dbea46ee58e105bc546a43bb4eff82d559572af88a59908845ae1c3f7a7"
+    },
+    "student_counts_514": {
+      "path": "outputs/investigation/distill/ckpt/counts_s514.pt",
+      "kind": "student_counts",
+      "sha256": "17ad3c72c5519d2177e3a55115c503967240389e54aa076a342fda3af720e243"
+    },
+    "rate_free_515": {
+      "path": "outputs/investigation/seed_study/ckpt/no_rate_obs_s515.pt",
+      "kind": "rate_free",
+      "sha256": "bda93da08383fab9acd8aaf2ce612a59d7ad8cb847325ae79f2e38097f96494a"
+    },
+    "student_full_515": {
+      "path": "outputs/investigation/distill/ckpt/full_s515.pt",
+      "kind": "student_full",
+      "sha256": "60b20eaea28532a93b30d37ddfb759af851df054153b6bf7ffab7d9b63a0f639"
+    },
+    "student_counts_515": {
+      "path": "outputs/investigation/distill/ckpt/counts_s515.pt",
+      "kind": "student_counts",
+      "sha256": "589e4ffb8e11c5edc68f5e44aab8c55f0a2c0813b69162849e085ee136fe4eaf"
+    }
+  },
+  "numpy": "1.24.4",
+  "torch": "2.4.1+cpu",
+  "plot_source_sha256": "122ea43b97c60645b497005522d98928be754fc753bbb26f52af18c26ff0d8ec",
+  "analysis_source_sha256": "a3d6b02b8def3876dda8d7fceec2281d922bd8be36cff652757835ef1328a2f9"
+}

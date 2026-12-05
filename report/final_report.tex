@@ -1,0 +1,691 @@
+\documentclass[11pt]{article}
+% Build from report/ with latexmk -pdf -outdir=build final_report.tex.
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs,array,placeins}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+\hypersetup{
+  pdftitle={Physics-Based Modeling and Mechanistic Interpretation of Learned Traffic-Signal Control},
+  pdfauthor={Hao Cheng}
+}
+\captionsetup{font=small,labelfont=bf}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{itemsep=1pt,topsep=3pt}
+
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\rhoJ}{\rho_{\mathrm{J}}}
+\newcommand{\rhoc}{\rho_{\mathrm{c}}}
+\newcommand{\Qmax}{Q_{\max}}
+\newcommand{\gmin}{g_{\min}}
+\newcommand{\gmax}{g_{\max}}
+\newcommand{\tstar}{\tau^{\star}}
+\newcommand{\vf}{v_{\mathrm{f}}}
+\newcommand{\Jref}{J_{\mathrm{ref}}}
+
+\title{\textbf{Physics-Based Modeling and Mechanistic\\
+Interpretation of Learned Traffic-Signal Control\\
+in a Hybrid Cyber-Physical System}\\[4pt]
+\large CSCI 513: Autonomous Cyber-Physical Systems --- Final Project Report}
+\author{Hao Cheng}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When should an isolated traffic signal switch, and does a learned controller recover the physical decision boundary? We model the intersection with a conservative cell transmission model (CTM) and a timed automaton. For an approaching platoon, a two-plan delay balance predicts the crossover from holding green to switching. On an independent matched-count panel it agrees with the deterministic CTM planner on 47 of 49 states, and the first observed crossover is within 0.50\,s of the theoretical threshold in all six cases where it is visible. An arrival-curve reduction recovers all 49 actions. The reward-trained Double DQN agrees on 25, while students with full spatial inputs trained to imitate the planner agree on 46--49. Paired forced-action rollouts of the frozen DQN expose discrepancies between its predicted gaps and its own finite-horizon discounted returns. A separate inlet experiment traces a reversal to delayed discharge and shows where the arrival-curve approximation fails. In closed loop the committed DQN uses 12.9\% less vehicle-time than tuned fixed-time and 3.1\% less than tuned queue pressure. The paired interval for the latter difference crosses zero. The results identify a switching mechanism and show how the original learned policy departs from it.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+\paragraph{Motivation.}
+A signalized intersection is a cyber-physical system in the literal sense. A continuous physical process, vehicle flow governed by a conservation law, is coupled to discrete control logic: a phase sequence whose timing constraints (minimum green, yellow, all-red) encode safety. A decision layer reads sensors and decides, every second, whether to \emph{keep} the current green or \emph{switch}. The decision is hard because of a single physical fact: every switch costs a \emph{lost time} during which no approach discharges. Switching too often wastes capacity; switching too late leaves the waiting approach idle while the green serves a thinning stream.
+
+Classical controllers address this with fixed timing plans~\citep{webster1958}, adaptive systems~\citep{sims1980,robertson1991,papageorgiou2003}, optimization over predicted arrivals~\citep{sen1997,mirchandani2001,xie2012}, or queue-pressure feedback~\citep{varaiya2013}. RL controllers learn a policy from interaction~\citep{abdulhai2003,genders2016,wei2018,wei2019,wei2021}. They are usually judged by closed-loop performance alone, and the learned policy remains a black box. The question we care about is different: \emph{what information should a switching decision depend on, and why?} Queue-based controllers see vehicle counts. The physical state, however, is a density field: some vehicles are standing at the stop line and others are still several seconds away. Whether a learned controller exploits that structure, and whether the structure matters at all, can be answered from first principles in a sufficiently explicit model. That is the aim of this project.
+
+\paragraph{Problem statement.}
+\emph{Plant.} Two conflicting single-lane approaches $a\in\{A,B\}$ of length $\ell$ feed one stop line. Vehicles arrive upstream as a Poisson process with intensity $\lambda_a(t)$, travel according to the LWR model, and discharge at the stop line at most at the saturation rate $\mu$ while their approach has green.
+\emph{Discrete dynamics.} A signal automaton (\cref{sec:automaton}) enforces mutual exclusion, $\gmin\le\text{green}\le\gmax$ and a clearance of $L$ seconds (yellow plus all-red) after every completed green.
+\emph{Input to the controller.} The observation $y_k$: the density field, the entry queues, the current mean arrival rates $\lambda(t_k)$ (never future realizations), the signal mode and its clock.
+\emph{Output.} A request $u_k\in\{\textsf{keep},\textsf{switch}\}$, admissible only when the automaton allows it.
+\emph{Objective.} Minimize the expected vehicle-time in the modeled system over a horizon $T$,
+\begin{equation}
+J=\sum_{k=0}^{T/\Delta t-1} N_k\,\Delta t,\qquad N_k=\sum_{a}\Big(\sum_i \rho_{a,i}^k\Delta x + q_a^k\Big),
+\label{eq:cost}
+\end{equation}
+where $\rho_{a,i}^k$ is the density of cell $i$ and $q_a^k$ the entry (source) queue.
+\emph{Requirements.} (R1) no conflicting greens and legal phase timing on every trace, for every controller; (R2) a green indication within $W=50$\,s when the congested count exceeds two vehicles; (R3) entry queues at or below 45 vehicles.
+
+\paragraph{Research questions.}
+\begin{description}[leftmargin=1.2cm,style=nextline]
+\item[RQ1] Does a masked DQN outperform validation-tuned conventional controllers, and how robust is the result?
+\item[RQ2] What is the optimal switching decision, computed independently of learning? In particular, when do vehicle \emph{positions}, rather than counts, change it?
+\item[RQ3] Which physical mechanism explains those decisions, and in which traffic regimes does it matter?
+\item[RQ4] Does the learned policy show the planner's position-dependent behavior, and can its architecture represent that behavior under supervision?
+\end{description}
+
+\paragraph{Contributions.}
+We prove CTM mass and density invariants, bound the time between green indications, and derive an overload condition. We use deterministic CTM planning to separate delays due to the choice of controller and the state information it receives. A matched-count experiment tests a derived platoon threshold, and a 42-regime sweep tests when its underlying arrival-time mechanism is useful. Finally, we test whether the same network can use this information when trained on planner actions. Prior work already uses forecast arrivals and platoons to schedule signals~\citep{sen1997,mirchandani2001,lammer2008,he2012,xie2012,feng2015}. Our contribution is to connect a physical threshold, a controlled CTM counterfactual, and a test of the learned controller in a common model.
+
+% =====================================================================
+\section{Background and Related Work}
+\label{sec:background}
+
+\paragraph{Kinematic-wave traffic theory.}
+The LWR model~\citep{lighthill1955,richards1956} treats traffic density $\rho(x,t)$ as a conserved quantity, $\partial_t\rho+\partial_x Q(\rho)=0$, with a fundamental diagram $Q$. We use the triangular diagram $Q(\rho)=\min\{\vf\rho,\;w(\rhoJ-\rho)\}$, with free-flow speed $\vf$, backward wave speed $w$ and jam density $\rhoJ$. Its capacity is $\Qmax=\vf w\rhoJ/(\vf+w)$, reached at the critical density $\rhoc=\Qmax/\vf$. The cell transmission model (CTM)~\citep{daganzo1994,daganzo1995} is the Godunov discretization of LWR. It is stable under the Courant--Friedrichs--Lewy (CFL) condition~\citep{courant1928}. Newell's simplified theory~\citep{newell1993} and the cumulative-curve method~\citep{daganzo1997} motivate a \emph{vertical (point) queue} at the stop line. For an initially empty link with no upstream blockage and a downstream capacity constraint, its input is the upstream cumulative count shifted by the free-flow travel time. We use this idealization to derive the mechanism (\cref{sec:mechanism}).
+
+\paragraph{Signal control.}
+Fixed-time plans follow Webster's delay analysis~\citep{webster1958}; SCATS and SCOOT adapt plans to detector data~\citep{sims1980,robertson1991}; see~\citep{papageorgiou2003} for a review. Optimization-based controllers schedule phases against predicted arrivals: COP and RHODES~\citep{sen1997,mirchandani2001}, CTM-based mixed-integer formulations~\citep{lo1999}, platoon-based control~\citep{he2012}, connected-vehicle control~\citep{feng2015}, and schedule-driven control~\citep{xie2012}. The last aggregates approaching vehicles into clusters of arrival times and solves a scheduling problem with set-up (lost) times. It is the closest relative of our arrival-curve rule. Self-control of traffic lights~\citep{lammer2008} likewise uses anticipated arrivals and clearance times. Max-pressure control originates in queueing networks~\citep{tassiulas1992} and has a throughput-optimality theorem for signal networks~\citep{varaiya2013}. Our pressure baseline is only a single-intersection heuristic inspired by it. With lost time, an intersection is a polling system with switchover times, for which exhaustive service policies have been studied extensively~\citep{hofri1987,liu1992}. Queue lengths can be estimated in the field from shock waves~\citep{liu2009}.
+
+\paragraph{Formal methods for traffic CPS.}
+We model the controller as a timed automaton~\citep{alur1994} composed with continuous (here discretized) dynamics, i.e.\ a hybrid automaton~\citep{henzinger1996}. Signal temporal logic (STL) motivates the finite-trace checks and the queue robustness margin~\citep{maler2004,donze2010}. \citet{coogan2016,coogan2017} synthesize signal controllers from temporal-logic specifications on finite abstractions of CTM-type networks. We use formal reasoning for verification and analysis rather than synthesis.
+
+\paragraph{Learning-based signal control.}
+Tabular RL~\citep{abdulhai2003} gave way to deep Q-learning~\citep{mnih2015,vanhasselt2016,genders2016} and to designs that learn pressure-like or phase-competition features~\citep{wei2018,wei2019}; \citet{wei2021} survey models and evaluation. Interpretability has been pursued by restricting the policy class~\citep{ault2020}. We instead explain the policy by comparison with an independently computed optimum. Two further tools appear below: the treatment of time limits in RL~\citep{pardo2018}, and DAgger imitation learning~\citep{ross2011}.
+
+% =====================================================================
+\section{Solution Overview}
+\label{sec:overview}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners=2pt,align=center,font=\small,text width=3.3cm,minimum height=1.25cm,inner sep=3pt},
+  plant/.style={box,fill=blue!6},
+  cyber/.style={box,fill=orange!10},
+  ana/.style={box,fill=gray!10,dashed},
+  lab/.style={font=\scriptsize,align=center},
+  arr/.style={-{Stealth[length=2.2mm]},thick},
+  darr/.style={-{Stealth[length=2.2mm]},thick,dashed}]
+\node[ana]   (ana)  at (0,2.7)   {Offline analysis\\ \scriptsize reduced Bellman DP, matched-count counterfactuals, regime sweep, DAgger};
+\node[cyber] (pol)  at (5.7,2.7) {Controller $\pi$\\ \scriptsize fixed-time, max-pressure, DQN, exact CTM planner (MPC), arrival-curve rule};
+\node[cyber] (aut)  at (11.4,2.7){Signal automaton\\ \scriptsize modes, clock, guards: $\gmin$, $\gmax$, yellow, all-red};
+\node[plant] (arr)  at (0,0)     {Exogenous arrivals\\ \scriptsize Poisson $\lambda_a(t)$: variable, wave, platoon};
+\node[plant] (ctm)  at (5.7,0)   {Entry queues $\to$ CTM roads\\ \scriptsize Godunov, CFL $=1$; conserved, $0\le\rho\le\rhoJ$};
+\node[plant] (stop) at (11.4,0)  {Stop line\\ \scriptsize discharge $\le\mu$, only when green};
+\node[draw,rounded corners=2pt,fill=green!8,font=\small,minimum height=0.8cm,text width=9.0cm,align=center] (mon) at (8.55,-2.1)
+     {Independent trace monitor\\ \scriptsize STL-style specifications, conservation residual, automaton audit};
+\draw[arr] (arr) -- (ctm);
+\draw[arr] (ctm) -- (stop);
+\draw[arr] (pol) -- node[lab,above]{request $u$} node[lab,below]{(legal only)} (aut);
+\draw[arr] (aut) -- node[lab,right]{green$_a$} (stop);
+\draw[arr] (ctm) -- node[lab,right]{observation $y$:\\ $\rho$, $q$, $\lambda(t)$, mode, clock} (pol);
+\draw[darr] (ana) -- node[lab,above]{controllers,}node[lab,below]{labels} (pol);
+\draw[darr] (ctm.south) -- (ctm.south |- mon.north);
+\draw[darr] (stop.south) -- (stop.south |- mon.north);
+\end{tikzpicture}
+\caption{System architecture. The physical layer (blue) evolves under the CTM. The cyber layer (orange) consists of the controller and the signal automaton, which accepts only legal requests. The monitor (green) reads the actual CTM trace, never a model prediction. The offline analyses (dashed) compute optimal decisions independently of the learned policy; the exact planner and the arrival-curve rule also run as closed-loop controllers.}
+\label{fig:architecture}
+\end{figure}
+
+\Cref{fig:architecture} shows the architecture. Every controller acts only through the automaton, so safety-relevant timing cannot be bypassed by learning. The analysis has three layers, matching RQ1--RQ4:
+(1)~a \emph{performance} layer, in which the DQN is compared with tuned baselines on identical held-out arrival streams;
+(2)~an \emph{optimal-control} layer, which computes first-action values $Q(\textsf{keep})$ and $Q(\textsf{switch})$ exactly on the full CTM state and on reduced views of it;
+(3)~a \emph{mechanism} layer, which derives the decision boundary analytically, generalizes it to a rule, maps its value across regimes, and returns to the DQN.
+
+\paragraph{Assumptions and constraints.}
+\begin{itemize}
+\item \emph{Geometry and traffic.} An isolated intersection with two conflicting single-lane approaches; no turning movements, pedestrians or neighbouring signals. Vehicles leave the model at the stop line, so there is no downstream spillback.
+\item \emph{Signal.} Yellow is modeled as zero discharge. This is a conservative simplification, not a traffic-engineering treatment of dilemma zones. $L=5$\,s unless stated otherwise.
+\item \emph{Information.} The full observation supplies exact densities, entry queues, and the current mean rate. Fixed-time uses the signal clock, and the pressure heuristic uses current congested counts. The planner and ADB use a certainty-equivalent forecast that holds the visible rate constant. Policies act before the next stochastic arrival draw.
+\item \emph{Objective.} \Cref{eq:cost} counts vehicles on the modeled roads and in the entry queues. It therefore includes free-flow travel time; to compare road lengths we use \emph{signal delay} (\cref{sec:setup}).
+\item \emph{Computation.} The planner enumerates up to 19{,}488 schedules per decision on the unrestricted one-second grid for the reference configuration. The enumeration provides an offline benchmark.
+\end{itemize}
+
+% =====================================================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Physical model: LWR and the cell transmission model}
+\label{sec:ctm}
+
+Each road is divided into $n$ cells of length $\Delta x=15$\,m, with step $\Delta t=1$\,s, $\vf=15$\,m/s, $w=5$\,m/s and $\rhoJ=0.15$\,veh/m. Hence $\Qmax=0.5625$\,veh/s and $\rhoc=0.0375$\,veh/m. With sending and receiving functions $S(\rho)=\min\{\vf\rho,\Qmax\}$ and $R(\rho)=\min\{\Qmax,w(\rhoJ-\rho)\}$, the update for approach $a$ is
+\begin{equation}
+\rho_{i}^{k+1}=\rho_i^k+\tfrac{\Delta t}{\Delta x}\big(F_{i-1/2}^k-F_{i+1/2}^k\big),\qquad
+F_{i+1/2}^k=\min\{S(\rho_i^k),R(\rho_{i+1}^k)\}.
+\label{eq:ctm}
+\end{equation}
+At the entrance, $F_{-1/2}^k=\min\{(q^k+\alpha^k)/\Delta t,\,R(\rho_0^k)\}$, where $\alpha^k$ is the Poisson arrival count and the remainder stays in the entry queue. At the stop line, $F_{n-1/2}^k=\min\{S(\rho_{n-1}^k),\mu\}$ if the approach is green and $0$ otherwise, with $\mu=0.56$\,veh/s.
+
+\begin{lemma}[Invariants and conservation]\label{lem:ctm}
+Given admissible initial densities and nonnegative initial queues, if $\vf\Delta t\le\Delta x$ and $w\Delta t\le\Delta x$, then for every legal controller and every nonnegative arrival sequence, $0\le\rho_{a,i}^k\le\rhoJ$, $q_a^k\ge0$, and $N_{k+1}=N_k+\sum_a\alpha_a^k-\sum_a F_{a,n-1/2}^k\Delta t$.
+\end{lemma}
+\begin{proof}
+Inflow to cell $i$ is at most $R(\rho_i)\le w(\rhoJ-\rho_i)$, and outflow is at most $S(\rho_i)\le\vf\rho_i$. By \cref{eq:ctm}, $\rho_i^{k+1}\le\rho_i+\tfrac{w\Delta t}{\Delta x}(\rhoJ-\rho_i)\le\rhoJ$ and $\rho_i^{k+1}\ge\rho_i-\tfrac{\vf\Delta t}{\Delta x}\rho_i\ge0$. The entry flux is at most $(q+\alpha)/\Delta t$, so $q\ge0$. Summing \cref{eq:ctm} over cells telescopes all interior fluxes.
+\end{proof}
+
+Our parameters satisfy the CFL condition with equality for the free-flow speed ($\vf\Delta t=\Delta x$). In unconstrained free flow, an interior cell advances its mass by one cell per step.
+
+\begin{lemma}[Exact free-flow transport at CFL $=1$]\label{lem:transport}
+For an interior cell, if $\vf\Delta t=\Delta x$ and $\rho_{i-1}^k,\rho_i^k,\rho_{i+1}^k\le\rhoc$, then $\rho_i^{k+1}=\rho_{i-1}^k$. A free-flowing vehicle in cell $j$ therefore reaches the stop-line cell after exactly $n-1-j$ steps if receiving capacity remains unconstrained on its path.
+\end{lemma}
+\begin{proof}
+For $\rho\le\rhoc$, $S(\rho)=\vf\rho$ and $R(\rho)=\Qmax\ge\vf\rho'$ for every $\rho'\le\rhoc$, because $\rhoc=\rhoJ-\Qmax/w$. Hence $F_{i-1/2}=\vf\rho_{i-1}$ and $F_{i+1/2}=\vf\rho_i$, and \cref{eq:ctm} gives $\rho_i+\rho_{i-1}-\rho_i$.
+\end{proof}
+
+\paragraph{Arrival processes.}
+Each held-out case draws base rates $\bar\lambda_a\sim U(0.18,0.29)$\,veh/s.
+\emph{Variable:} $\bar\lambda+(\beta,-\beta)$, alternating every 60\,s between $\beta=0.085$ and $\beta=-0.07$.
+\emph{Wave:} $\bar\lambda_a(1+0.5\sin(t/38+\phi_a))$ with $\phi=(0,2.3)$.
+\emph{Platoon} (regime study only). For each approach the intensity is
+$(1-b)\bar\lambda_a+b\mu_{\mathrm{up}}\mathbf{1}_{\{\text{upstream green}_a\}}$,
+where $b\in\{0,0.5,1\}$, $\mu_{\mathrm{up}}=0.5$\,veh/s, and the upstream green occupies fraction $\bar\lambda_a/\mu_{\mathrm{up}}$ of a 60\,s cycle with an independent phase offset. Each controller that uses a rate input sees $\bar\lambda_a$.
+
+\subsection{Hybrid signal automaton}
+\label{sec:automaton}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw,rounded corners=3pt,minimum width=2.3cm,minimum height=1.0cm,align=center,font=\small},
+  gst/.style={st,fill=green!12}, yst/.style={st,fill=yellow!25}, rst/.style={st,fill=red!10},
+  arr/.style={-{Stealth[length=2.2mm]},thick}, lab/.style={font=\scriptsize,align=center}]
+\node[gst] (GA) at (0,0) {$G_A$\\ \scriptsize $c\le\gmax$};
+\node[yst] (YA) at (4.6,0) {$Y_A$\\ \scriptsize $c\le y$};
+\node[rst] (RAB) at (9.2,0) {$R_{AB}$\\ \scriptsize $c\le r$};
+\node[gst] (GB) at (9.2,-2.6) {$G_B$\\ \scriptsize $c\le\gmax$};
+\node[yst] (YB) at (4.6,-2.6) {$Y_B$\\ \scriptsize $c\le y$};
+\node[rst] (RBA) at (0,-2.6) {$R_{BA}$\\ \scriptsize $c\le r$};
+\draw[arr] (GA) -- node[above,lab]{$\gamma$, $c:=0$} (YA);
+\draw[arr] (YA) -- node[above,lab]{$c=y$, $c:=0$} (RAB);
+\draw[arr] (RAB) -- node[right,lab]{$c=r$\\ $c:=0$} (GB);
+\draw[arr] (GB) -- node[below,lab]{$\gamma$, $c:=0$} (YB);
+\draw[arr] (YB) -- node[below,lab]{$c=y$, $c:=0$} (RBA);
+\draw[arr] (RBA) -- node[left,lab]{$c=r$\\ $c:=0$} (GA);
+\node[lab] at (4.6,-1.3) {every step: $c:=c+1$};
+\end{tikzpicture}
+\caption{Discrete-time timed automaton of the signal ($\Delta t=1$\,s): $\gmin=8$, $\gmax=40$, yellow $y=3$, all-red $r=2$, so $L=y+r=5$\,s. The switch guard is $\gamma\equiv(u=\textsf{switch}\wedge c\ge\gmin)\vee c=\gmax$. Only $G_A$ and $G_B$ discharge vehicles. In $G_a$ the legal requests are $\{\textsf{keep}\}$ if $c<\gmin$, $\{\textsf{keep},\textsf{switch}\}$ if $\gmin\le c<\gmax$, and $\{\textsf{switch}\}$ if $c=\gmax$; outside green, only \textsf{keep}. An illegal request raises an exception.}
+\label{fig:automaton}
+\end{figure}
+
+The automaton (\cref{fig:automaton}) has a single clock and one discrete mode, so mutual exclusion holds by construction. Composed with the CTM, it forms a hybrid system: the mode selects which stop-line flux is enabled in \cref{eq:ctm}.
+
+\begin{proposition}[Timing safety]\label{prop:safety}
+On every trace, for every controller: (i) at most one approach discharges in any step; (ii) each completed green lasts between $\gmin$ and $\gmax$ steps; (iii) between the last green step of one approach and the first green step of the other there are exactly $L$ steps without discharge.
+\end{proposition}
+\noindent This follows from the guards in \cref{fig:automaton}. Additionally, an audit of all 72 held-out traces confirmed it independently of the code that enforces it.
+
+\begin{proposition}[Controller-independent service bound]\label{prop:service}
+Under the automaton, any run without a green indication for approach $a$ has length at most $2L+\gmax$. Hence the requirement
+$\varphi_{\mathrm{serv}}=\mathbf{G}_{[0,T-W]}\big(P_a>2\rightarrow\mathbf{F}_{[0,W]}\,\mathrm{green}_a\big)$
+holds on every trace, for every controller and every arrival sequence, whenever $W\ge 2L+\gmax$.
+\end{proposition}
+\begin{proof}
+If the first non-green step of $a$ is $k$, the signal spends $L$ steps clearing $a$, at most $\gmax$ steps on the opposing green, and another $L$ steps clearing it. Thus $a$ is next green by step $k+2L+\gmax$. The initialization in $G_A$ yields no longer initial wait.
+\end{proof}
+\noindent Here $W=2L+\gmax=50$\,s. The implication holds for windows that fit in the trace and guarantees an indication. Discharge additionally depends on sending demand, and the queue can grow despite regular greens.
+
+\begin{proposition}[Capacity limit for every controller]\label{prop:capacity}
+For any legal controller the long-run green fraction has upper bound $\gmax/(\gmax+L)$. With constant Poisson demand, if $\lambda_A+\lambda_B>\mu\,\gmax/(\gmax+L)$ ($0.498$\,veh/s here), then $N_k\to\infty$ almost surely.
+\end{proposition}
+\begin{proof}
+Each green lasts at most $\gmax$ steps and is followed by $L$ steps without discharge. Departures are therefore at most $\mu\,T\gmax/(\gmax+L)+\mu\gmax$ over $[0,T]$, while arrivals grow as $(\lambda_A+\lambda_B)T$ almost surely by the strong law of large numbers.
+\end{proof}
+\noindent The bound gives a symmetric capacity ceiling of about $0.249$\,veh/s per approach. Stability below it depends on the policy and demand. Since the on-road mass is bounded, sustained overload eventually violates the entry-queue threshold.
+
+\subsection{Learning formulation: masked double DQN}
+\label{sec:dqn}
+
+A Markov state includes the CTM, the signal mode and clock, and enough demand state to determine the arrival law. The network sees an observation of that state. The observation $y\in\mathbb{R}^{31}$ (for $n=10$) comprises the normalized densities $\rho/\rhoJ$ (20 values), the entry queues $q/45$ clipped at 3 (2), the current mean rates $\lambda(t)/\mu$ (2), the one-hot mode (6) and the clock $c/\gmax$ (1). The action set is $\{\textsf{keep},\textsf{switch}\}$, masked to the legal set in both action selection and the double-DQN target~\citep{vanhasselt2016}. The reward is $r_k=-N_k\Delta t/50$. With legal action set $\mathcal A(y')$ supplied by the automaton, the training target is
+\[
+r_k+\gamma(1-b_k) Q_{\theta^-}\!\left(y',\arg\max_{u\in\mathcal A(y')}Q_\theta(y',u)\right),
+\]
+where $\theta^-$ is the target network and $b_k=1$ at the time limit for the committed recipe. This is a discounted training objective. Closed-loop evaluation uses the undiscounted cost in \cref{eq:cost}. Because there is no per-switch penalty, the cost of a switch arises physically, from lost discharge. The network is a multilayer perceptron with two hidden layers of 64 ReLU units. Training uses 180 episodes of 300\,s on seeds 513--692 (every third episode uses the wave profile, the others the variable profile), replay of 40{,}000 transitions, batch 64, Adam with learning rate $7\times10^{-4}$, $\gamma=0.995$, Huber loss, gradient clipping at 3, a target network synchronized every 500 steps, and $\varepsilon$ annealed linearly from 1 to 0.05 over 70\% of training. Updates start after 700 transitions and occur every four steps. Terminal treatment can bias the target for a continuing task~\citep{pardo2018}; we test the alternative in \cref{sec:rq1}.
+
+\subsection{Baselines}
+\emph{Fixed-time} switches as soon as the clock reaches $g$. \emph{Max-pressure} (MP) switches when $P_{\bar a}>P_a+m$, where $a$ is the green approach, $\bar a$ the red one, and $P_a=\sum_i(\rho_{a,i}-\rhoc)^+\Delta x+q_a$ is the congested excess plus the entry queue. Downstream pressure is zero because vehicles leave the model. This is a single-intersection heuristic, not the network max-pressure of~\citep{varaiya2013}. Both baselines are tuned on validation seeds 1101--1106 (both profiles), disjoint from the training and test seeds: $g\in\{12,16,20,24,30,36\}$ selects 24\,s and $m\in\{0,1,2,3,5,8,12\}$ selects 8 vehicles. At other road lengths and in the regime study they are re-tuned on validation seeds.
+
+\subsection{Independent optimal-control analysis}
+\label{sec:planner}
+
+\paragraph{Reduced Bellman model.}
+A deterministic two-queue fluid model with 2\,s steps, constant arrivals (0.22 and 0.25\,veh/s), service $\mu$, 8--40\,s greens and a 6\,s aggregate clearance is solved by finite-horizon dynamic programming. The first-action difference is $\Delta_h(s)=Q_h(s,\textsf{switch})-Q_h(s,\textsf{keep})$, with $Q_h(s,u)=c(s,u)+V_{h-1}(f(s,u))$ and $V_h(s)=\min_{u\text{ legal}}Q_h(s,u)$ with $V_0=0$ and $c=\Delta t\sum_a q_a$. Green service can use arrivals of the current step. The model discards positions by construction.
+
+\paragraph{Exact planner on the full CTM state.}
+For deterministic (fluid) arrivals the CTM is a deterministic system. The optimal cost-to-go over a horizon $H$ is therefore the minimum over all switching schedules the automaton admits. We enumerate them: from the current mode and clock, every sequence of green durations in $[\gmin,\gmax]$ separated by $L$-step clearances, truncated at $H=60$\,s. In the matched-state analysis every legal second is eligible. In closed loop, the planner searches a smaller schedule family. It permits an immediate legal switch, then uses two-second increments in the initial remaining green and subsequent green durations, retaining the forced maximum in each phase. The two searches enumerate at most 19{,}488 and 2{,}280 schedules, respectively, for the reference timings. All schedules are simulated simultaneously with the same flux rules as \cref{eq:ctm}, and
+\begin{equation}
+Q(\textsf{keep})=\min_{\sigma:\,\sigma_0=\textsf{keep}}J_H(\sigma),\qquad Q(\textsf{switch})=\min_{\sigma:\,\sigma_0=\textsf{switch}}J_H(\sigma).
+\label{eq:planner}
+\end{equation}
+The optimization has zero terminal cost. Unit tests check the vectorized simulation against the environment's own step to $10^{-12}$, and the Q-values against exhaustive search over cloned environments. In closed loop the planner is re-solved every second, i.e.\ it is model-predictive control~\citep{mayne2000} with the current mean rate held constant over the horizon. The result is exact for the given deterministic forecast and enumerated schedule family. The realized demand in closed loop is stochastic.
+
+\paragraph{State views and matched-count counterfactuals.}
+To probe the importance of spatial information, the same planner receives four views of one state, all with the entry queues retained.
+\emph{full} (the true densities);
+\emph{stopped} (only the mass in congested cells, $\rho>\rhoc$, packed at the stop line; free-flowing vehicles are omitted);
+\emph{stopline} (every vehicle on the road packed at the stop line, a vertical queue with the correct count);
+\emph{uniform} (the same count spread evenly). The full--stopped comparison restores both approaching vehicles and their positions. The stopline and uniform views preserve road mass. MP uses excess density above critical, which is a different congestion summary from the stopped view.
+For the counterfactual analysis we build matched-count states. A platoon of $n_A\in\{1,\dots,4\}$ vehicles at critical density sits $k$ cells upstream on the green approach, against a standing queue of $n_B\in\{2,4,6,8,12,16\}$ on red. Another family puts a 2-, 4- or 8-vehicle platoon on red, with zero or two standing vehicles on green. The initial green age is 8\,s. Roads are 150\,m and 600\,m, with zero or constant background arrivals of $(0.22,0.25)$\,veh/s. Here $\tau=k$ is the free-flow time for the platoon front to reach the stop-line cell.
+
+\subsection{Mechanism: arrival times versus lost time}
+\label{sec:mechanism}
+
+\paragraph{Point-queue approximation.}
+For an initially empty continuum link without upstream blockage, the triangular-diagram cumulative-count model~\citep{newell1993,daganzo1997} leads to the shifted input $V_a(t)=A_a(t-\ell/\vf)$, where $A_a$ counts upstream entries. If the stop line is work-conserving at its green service rate $\mu$, the point-queue backlog is $V_a-D_a$ for cumulative departures $D_a$. The decomposition
+\[
+\int_0^T \sum_a(A_a-D_a)\,dt =
+\int_0^T \sum_a(A_a-V_a)\,dt +
+\int_0^T \sum_a(V_a-D_a)\,dt
+\]
+separates in-transit time from waiting in this idealization. Arbitrary CTM initial profiles require a separate construction of virtual arrivals. In particular, the point-queue model omits restrictions on receiving flow and approximates congested mass as immediately available. We test whether its arrival-time and clearance balance captures the CTM decisions.
+
+\begin{proposition}[Delay balance for a green-side platoon]\label{prop:tau}
+Let $A$ have a legal switch and an empty stop line. In the point-queue model, a batch of $n_A>0$ vehicles becomes available after $\tau$ seconds and $n_B>0$ vehicles are queued on red. With no other arrivals, compare total vehicle-time through completion of both plans. Compare plan $K$ (keep until $A$'s platoon is discharged, then switch) with plan $S$ (switch now, give $B$ a green of $g_B=\max\{\gmin,n_B/\mu\}$, then switch back). If both schedules obey the green bounds and $\tau\le 2L+g_B$, $J_K-J_S=n_B(\tau+n_A/\mu)-n_A(2L+g_B-\tau)$, and $S$ is better if and only if
+\begin{equation}
+\tau>\tstar=\frac{n_A\big(2L+(\gmin-n_B/\mu)^+\big)}{n_A+n_B}.
+\label{eq:taustar}
+\end{equation}
+\end{proposition}
+\begin{proof}
+With identical arrivals and complete service, the difference in vehicle-time is the sum of differences in departure times. Under $K$, $B$'s discharge starts at $\tau+n_A/\mu+L$ instead of $L$, so each of $B$'s vehicles departs $\tau+n_A/\mu$ later; the discharge pattern is the same. Under $S$, $A$'s platoon is served from $2L+g_B$ instead of on arrival at $\tau$, so each of its vehicles departs $2L+g_B-\tau$ later. Subtracting gives the expression; finally use $g_B-n_B/\mu=(\gmin-n_B/\mu)^+$.
+\end{proof}
+\begin{remark}
+A count-matched point queue sets $\tau=0$ and favors serving the existing green demand first in this comparison. The threshold itself is bounded by $2L+\gmin=18$\,s at reference timings. This bounds where the analytical crossover can occur, not how far upstream observations can be useful. The formula ranks two schedules under batch-arrival assumptions, while a CTM platoon spans multiple cells and the planner compares all allowed continuations.
+\end{remark}
+
+\begin{proposition}[Red-side lead]\label{prop:lead}
+Let $A$ be green with a legal switch and no traffic on $A$. Let an isolated batch of $n_B$ vehicles reach $B$ after $\tau_B$ whole seconds. Consider requests that allow $B$ to serve the batch during its first green. A request at time $s$ gives $B$ its green at $s+L$, so $B$'s added delay is $n_B(s+L-\tau_B)^+$. Requesting now is strictly better than every later request if and only if $\tau_B\le L$.
+\end{proposition}
+\noindent If $\tau_B>L$, a feasible request at $s=\tau_B-L$ starts green on arrival. Earlier feasible requests tie if green still lasts long enough to serve the batch. Timing a switch to start clearance just before the arrival can leave time to serve the current green first.
+
+\paragraph{Arrival-curve delay balance (ADB).}
+The rule maps the density field to two per-step stop-line arrival sequences (\cref{alg:adb}). Congested mass is available immediately. Free-flowing mass is shifted by its travel time, and the source queue plus the frozen-rate forecast enter at up to road capacity and cross the full length. For each legal first-switch delay $c$, a point-queue simulation serves the first green for $c$ more seconds and then uses an exhaustive continuation. After a clearance it holds green until the minimum is met, its own queue is empty and the opposite queue is positive, or until the maximum forces a switch. ADB evaluates the same delay tradeoff as the single-platoon calculation in a larger candidate family, with a finite horizon and no fitted parameters.
+
+\begin{algorithm}[t]
+\caption{Arrival-curve delay balance (ADB), one decision}\label{alg:adb}
+\begin{algorithmic}[1]
+\Require densities $\rho_{a,\cdot}$, entry queues $q_a$, mean rates $\hat\lambda_a$, green approach $g$, clock $c_{\text{now}}$, horizon $H=60$
+\For{$a\in\{g,\bar g\}$} \Comment{stop-line arrival curve $V_a[0..H-1]$}
+  \State $V_a[0]\gets\sum_{i:\rho_{a,i}>\rhoc}\rho_{a,i}\Delta x$ \Comment{queued now}
+  \State for each free-flowing cell $j$: $V_a[n-1-j]\mathrel{+}=\rho_{a,j}\Delta x$ \Comment{\cref{lem:transport}}
+  \State for $t\ge n$: $V_a[t]\mathrel{+}=$ entry outflow at rate $\le\Qmax$ fed by $q_a$ and $\hat\lambda_a$
+\EndFor
+\For{$c=0,\dots,\gmax-c_{\text{now}}$}
+  \State simulate point queues $Q_g,Q_{\bar g}$ fed by $V$: keep $c$ s, clear $L$ s, then exhaustive greens in $[\gmin,\gmax]$
+  \State $C(c)\gets\sum_{t<H}(Q_g+Q_{\bar g})\,\Delta t$ after arrivals and service each step
+\EndFor
+\State \Return \textsf{switch} if $C(0)<\min_{c\ge1}C(c)-10^{-9}$, else \textsf{keep} \Comment{only when both are legal}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Probing the learned policy}
+\label{sec:probe}
+\emph{Robustness:} the DQN recipe is retrained with ten training seeds (513--522), as committed and with two variants: the two rate features zeroed (information parity with MP, which does not see $\lambda$), and the bootstrap kept at the time limit~\citep{pardo2018}.
+\emph{Behaviour:} the DQN's actions are compared with those of every planner view on the 4{,}749 decision states visited by MP on the test cases.
+\emph{Imitation:} the DQN's own network (same 31 inputs, same architecture) is trained by DAgger~\citep{ross2011} to imitate the full-state planner. An initial round labels the teacher's trajectories on all 180 training cases. Five further rounds roll out the current student on a rotating third of the cases, label every visited state with the teacher's action, and retrain on the aggregate (cross-entropy, 40 epochs). A second student sees the stopped view in place of the density field. We use three initialization seeds per view. Agreement is logged before each refit on student-driven training cases. Closed-loop costs use the final refit and held-out cases.
+
+\subsection{Statistical protocol}
+Every policy faces identical arrival streams in a given case, so comparisons are paired. The original report used a percentile bootstrap over the 24 cases~\citep{efron1993}. Because each test seed is used with both profiles, we also resample \emph{seeds} (a seed-cluster bootstrap), and for the DQN study we resample training seeds and test-seed blocks to form an interval for the mean across the training recipe. We report means, 95\% intervals and \emph{wins} (cases in which the first controller is better). Baseline settings are selected on validation seeds. The ablation comparisons describe performance on the shared held-out cases.
+
+% =====================================================================
+\section{Implementation}
+\label{sec:implementation}
+
+\paragraph{Software.}
+Python 3.12 with NumPy, pandas, PyTorch (CPU) and matplotlib. The package \texttt{traffic\_cps} contains the CTM, automaton and arrival profiles (\texttt{core.py}), the masked double DQN (\texttt{rl.py}), the baselines (\texttt{policies.py}), rollouts, monitors and the no-conflict reference (\texttt{evaluation.py}), the reduced dynamic program (\texttt{bellman.py}), the exact schedule enumeration (\texttt{planner.py}, about 170 lines) and ADB (\texttt{arrival\_rule.py}); \texttt{scripts/} holds one script per study.
+The repository checks CFL admissibility, mass balance, automaton legality, reproducibility of the stored results, planner parity with the environment and exhaustive search, $\tstar$ boundaries, and the identity of default random streams. The recorded follow-up verification ran on a 20-core Apple M1 Ultra. Re-evaluating the committed checkpoint reproduces all 72 stored episode rows exactly.
+
+\paragraph{Integration challenges.}
+(1)~\emph{Scheduling cost.} Re-planning every second simulates up to 2{,}280 schedules for 60 steps under the reference timings. We vectorize across schedules and memoize their phase patterns. On the 150\,m cases, a 90\,s horizon on a 4\,s grid cost 2.4\% more vehicle-time than the 60\,s horizon on a 2\,s grid. The comparison changes both horizon and resolution.
+(2)~\emph{Defects found by independent checks.} The reduced Bellman solver rounded queues to whole vehicles after each 2\,s step; numpy's round-half-to-even erased per-step arrivals of 0.44 and 0.50 vehicles, so red queues never grew. Exact queues are now the default (\cref{sec:rq2}). An early ADB continuation stranded later red-side arrivals after it returned to the original green. The final continuation checks for switches on every subsequent green. The stress-test script now writes to a separate output directory.
+(3)~\emph{Fair metrics across road lengths.} \Cref{eq:cost} grows with road length through free-flow travel time. We therefore added a no-conflict reference $\Jref$: the same arrival stream with each approach permanently green.
+(4)~\emph{Preserving random streams.} The platoon profile draws from a separate intensity function, so every default profile, and hence every stored result, is bit-for-bit unchanged (tested).
+
+% =====================================================================
+\section{Experimental Results}
+\label{sec:results}
+
+\subsection{Setup}
+\label{sec:setup}
+\emph{Test cases:} seeds 2101--2112 $\times$ \{variable, wave\}, i.e.\ 24 cases of 300\,s with about 140 arrivals each, on a 150\,m road unless stated. The regime study (\cref{sec:regime}) uses new test seeds 3101--3112, validation seeds 1201--1206 and 600\,s episodes.
+\emph{Metrics.} Total vehicle-time is $J$ from \cref{eq:cost}. To compare road lengths, we subtract a matched no-conflict reference $\Jref$, obtained by simulating each approach with a permanent green and the same arrival stream. Reported signal delay per vehicle is $d=\overline{J-\Jref}/\overline{N_{\mathrm{arr}}}$. This ratio weights by arrival count and is restricted to the evaluation window. At 150\,m, $\Jref$ averages 1{,}560 vehicle-s per case. Separately we check the queue threshold and green-indication window, verify legal actions and inspect the conservation residual.
+
+\subsection{RQ1: reinforcement learning against tuned baselines}
+\label{sec:rq1}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Held-out performance of the committed snapshot (24 cases, 150\,m). Paired differences: DQN minus baseline, 95\% percentile bootstrap over cases.}
+\label{tab:rq1}
+\begin{tabular}{lrrrl}
+\toprule
+Controller & $J$ [veh-s], mean $\pm$ SD & $d$ [s/veh] & switches & DQN $-$ baseline [veh-s], wins \\
+\midrule
+Fixed-time ($g=24$\,s) & 5{,}496 $\pm$ 2{,}326 & 28.2 & 10.0 & $-710$ $[-1004,-428]$, 20/24 \\
+Max-pressure ($m=8$) & 4{,}939 $\pm$ 2{,}064 & 24.2 & 7.75 & $-153$ $[-329,+24]$, 16/24 \\
+Double DQN & 4{,}786 $\pm$ 2{,}045 & 23.1 & 7.71 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{seed_study.pdf}
+\caption{DQN minus max-pressure (vehicle-s per case; negative is better) for ten training seeds of each recipe. Diamonds and hierarchical 95\% intervals estimate the mean of each training recipe. The committed checkpoint is one draw from the first recipe.}
+\label{fig:seeds}
+\end{figure}
+
+\Cref{tab:rq1} reproduces the preliminary report. DQN lowers mean vehicle-time by 12.9\% against fixed-time. Against max-pressure (MP), the 3.1\% mean improvement has a paired interval that includes zero. The ten retrained seeds range from $-11.1\%$ to $+7.4\%$ versus MP, with mean $-4.2\%$, wins in 7 of 10 training seeds, and hierarchical 95\% interval $[-403,+20]$ vehicle-s per case for the recipe mean (\cref{fig:seeds}). Zeroing the rate features gives $-9.7\%$, wins in 10 of 10 seeds and interval $[-610,-335]$. Keeping the time-limit bootstrap gives $-5.5\%$, wins in 9 of 10 and interval $[-435,-79]$. The ablations show sensitivity to the training recipe. The reason for the better result when rate inputs are zeroed remains open.
+
+\subsection{RQ2: the optimal switching decision}
+\label{sec:rq2}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{reduced_bellman.pdf}
+\caption{Reduced Bellman first-action difference on the 22\,s grid with a 16\,s green age. Negative values favor switching. The corrected solver preserves fractional arrivals. Circles mark tested states where switching is strictly cheaper.}
+
+\label{fig:bellman}
+\end{figure}
+
+\paragraph{Reduced-model optimum.}
+Whole-vehicle rounding changed first-action differences by up to 33.5 vehicle-s, with identical preferred actions on the original coarse grid (\cref{fig:bellman}). A finer scan used green queues spaced by 0.5 vehicle, six red queues from 2 to 18 vehicles, and horizons of 22, 40, 60 and 90\,s. Switching was strictly cheaper only when the green queue was empty or at 0.5 vehicle. In one combination (60\,s, red queue of two vehicles), no tested green queue favored switching. This near-exhaustive pattern is a result on the sampled states.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Closed loop on the 24 held-out cases: signal delay $d$ [s per vehicle] by controller and road length. MPC uses CTM schedule enumeration over $H=60$\,s on the restricted two-second grid. ADB uses \cref{alg:adb}. Baselines are tuned per length on validation seeds. The last two rows report paired mean differences per arrival.}
+\label{tab:closedloop}
+\begin{tabular}{lrrr}
+\toprule
+Controller (state view) & 150\,m & 300\,m & 600\,m \\
+\midrule
+Fixed-time (tuned) & 28.2 & 27.5 & 23.1 \\
+Max-pressure (tuned) & 24.2 & 22.2 & 21.6 \\
+Committed DQN & 23.1 & --- & --- \\
+Planner, \emph{stopline} view (counts, all at the stop line) & 24.3 & 27.3 & 26.8 \\
+Planner, \emph{uniform} view & 19.6 & 21.7 & 20.7 \\
+Planner, \emph{stopped} view (congested vehicles only) & 18.5 & 17.6 & 16.5 \\
+Planner, \emph{full} state & \textbf{17.0} & \textbf{15.7} & \textbf{13.6} \\
+ADB, stopped view & 18.2 & 17.6 & 16.3 \\
+ADB, full state & \textbf{16.9} & \textbf{15.6} & 14.1 \\
+\midrule
+MP $-$ planner (stopped) & 5.7 & 4.6 & 5.1 \\
+Planner (stopped) $-$ planner (full) & 1.6 (8.4\%) & 1.9 (10.9\%) & 2.9 (17.6\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Closed-loop effects of planning and state information.}
+The full-state planner reduces signal delay by 29--37\% relative to tuned MP across the three lengths (\cref{tab:closedloop}). The stopped-view planner cuts MP delay by about 21--24\%, winning in all 24 cases at 150\,m. Both use congestion information, with different summaries, and the planner additionally uses the current mean rate and evaluates future clearance and service.
+
+Providing the full density field reduces the stopped-view planner's delay by a further 1.6--2.9\,s per vehicle (8.4--17.6\%). This combines seeing free-flowing traffic with knowing where it is. The count-matched stopline view also performs worse than the full view across all three lengths. Across 4{,}749 legal decision states visited by MP at 150\,m, the full and stopped views disagree in 477 states. The full view keeps green in 449 of these, with a median of 2.6 moving vehicles on green in the disagreements, compared with 0.5 across all states. Against the stopline view, the full planner switches in 714 of 716 disagreements. Packing all moving traffic at the stop line can favor holding green for demand that is still traveling.
+
+\subsection{RQ3: the mechanism and its regimes}
+\label{sec:rq3}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{platoon_rule.pdf}
+\caption{Matched-count CTM counterfactuals. (a) First tested delay that strictly favors a switch, versus the analytical threshold. The dashed curve is the first integer strictly above the threshold. (b, c) First-action differences for selected green-side and red-side platoons on the 600\,m road with background arrivals. Solid curves use the full state and dashed curves pack the same vehicle mass at the stop line. Negative values favor switching.}
+
+\label{fig:tau}
+\end{figure}
+
+\paragraph{Platoon thresholds.}
+In 78 of the 80 matched configurations with an observed switching boundary, its distance from $\tstar$ is at most 1\,s (maximum 1.21\,s). On the 600\,m road without background arrivals, 21 of 24 boundaries equal the first integer strictly above $\tstar$. Adding background arrivals shifts the boundary by at most 1\,s among the 39 pairs with a boundary in both runs. For an empty green on the 600\,m road, the three red-side platoon sizes produce a strict switch for tested $\tau_B\le5$\,s and a tie at longer delays. A two-vehicle standing queue on green removes these strict red-side switches in the tested states. Some short-road platoons do not fit at upstream offsets needed for a crossover. The independent DQN probe also gives a null result on its separate $5\times5$ equal-mass grid, whose placements differ from these CTM counterfactuals.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{arrival_rule.pdf}
+\caption{ADB compared with the CTM planner. (a) The first-action differences on 2{,}400 matched-count states. The shaded quadrants show opposite signs. Black crosses indicate all action disagreements using the implemented tie rule. (b) Signal delay per vehicle in the reference closed-loop cases, with the full or stopped view.}
+
+\label{fig:adb}
+\end{figure}
+
+\paragraph{Arrival-curve approximation.}
+ADB selects the planner's action in 2{,}382 of 2{,}400 matched-count states. All 18 disagreements have background arrivals and a CTM first-action gap no larger than 4 vehicle-s. It agrees in 97.0\% of 4{,}749 legal decision states visited by MP and in 97.1\% of the 477 states where full and stopped planner actions differ. In closed loop the full-view ADB has $-0.6\%$, $-0.8\%$ and $+3.7\%$ signal delay relative to full-view MPC at 150, 300 and 600\,m. Only the last paired interval excludes zero (an increase of 0.50\,s per vehicle). The approximation captures most of the observed switching behavior under these conditions.
+
+\paragraph{Which positions matter.}
+We give ADB positions on one approach only. Green-only positions recover 73\%, 51\% and 86\% of the full rule's gain over the stopped-view rule (150/300/600\,m). Red-only positions recover $-57\%$, $-4\%$ and $+11\%$. With random arrivals, the value lies in holding a green for vehicles arriving within $\tstar$. Red-side positions on their own make the rule switch early for arriving red traffic and cut off green-side platoons it cannot see.
+
+\paragraph{Regime map.}
+\label{sec:regime}
+We swept 42 regimes: burstiness $b\in\{0,0.5,1\}$ $\times$ mean demand 0.08--0.24\,veh/s per approach $\times$ road length 150\,m or 600\,m at $L=5$\,s, plus lost time $L\in\{4,5,7,10\}$\,s at demand 0.16. Before running it we wrote down four predictions; \cref{tab:predictions} gives the outcomes and \cref{fig:regime} the data. MP's margin was re-tuned per regime on validation seeds over $\{0,1,2,3,5,8,12,16,20,30\}$. Four regimes select the minimum margin of zero. Demand levels represent the average of the two approaches, with a paired imbalance of up to 15\% per seed.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Predictions for the value of positions (stopped-view minus full-state exact planner), documented in the investigation record before the regime runs.}
+\label{tab:predictions}
+\begin{tabular}{P{3.9cm}P{2.2cm}P{8.4cm}}
+\toprule
+Prediction & Outcome & Evidence \\
+\midrule
+P1: grows with burstiness & supported & Fully platooned $>$ Poisson at 5 of 5 demand levels on both roads, per vehicle and as a share of delay. \\
+P2: vanishes near saturation & refuted & The \emph{share} of delay falls from 46--73\% (demand 0.08) to 10--17\% (0.24), but the \emph{saving} stays at 2.3--3.4\,s per vehicle; delay grows, the saving does not vanish. \\
+P3: grows with lost time $L$ & Absolute saving increases & Monotone in all four series from $L=4$ to $10$; e.g.\ 2.7$\to$7.1\,s per vehicle (platooned, 600\,m). The analytical threshold increases with $L$. The share of delay need not rise because the denominator also grows. \\
+P4: larger on the longer road & supported & 15 of 15 regimes as a share of delay; 13 of 15 per vehicle. The longer road exposes approaching traffic up to 40\,s ahead in free flow, compared with 10\,s on the shorter road. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{regime_map.pdf}
+\caption{Benefit of the full view over the stopped view across 42 regimes. The top row shows seconds saved per arrival. The bottom row shows savings as a share of the respective stopped-view delay. Bars are paired 95\% percentile intervals across the 12 seeds with denominators held at their observed means. The full-view ADB comparison appears in the two demand columns.}
+\label{fig:regime}
+\end{figure}
+
+Further observations:
+\begin{itemize}
+\item The saving is 2.26--4.59\,s per vehicle at $L=5$ and up to 7.05\,s at $L=10$. The pointwise 95\% intervals exclude zero in all 42 regimes, and 9 to 12 of 12 seeds favour the full state.
+\item The side that matters depends on the arrival pattern. With Poisson arrivals the value lies on the green side: green-only positions recover 39--103\%. With platoons on the short road at low demand it lies on the red side: red-only positions recover 69--82\%, as the controller leads platoons by $L$ (\cref{prop:lead}).
+\item ADB captures a median 94\% (range 59--127\%) of the planner's absolute saving. Its largest excess delay relative to full-view MPC is 0.75\,s per vehicle at 600\,m and low demand. MPC can choose later switches outside the exhaustive continuation, one possible explanation for this gap.
+\item On the 150\,m road with platooned arrivals at demand 0.08, the stopped-view planner is 22\% \emph{worse} than MP. The stopped view omits approaching platoons and replans on the mean rate.
+\item The entry-queue monitor passed in every regime. Green-window violations occurred at $L=7$ and 10\,s, where the automaton bound rises to 54 and 60\,s. MP failed in 10--12 of 12 seeds in three regimes. Full-view MPC and ADB failed in at most one and two seeds per regime, respectively. The green-only ADB ablation failed in up to four.
+\end{itemize}
+The absolute information benefit persists at the highest demand tested, even as its share of delay shrinks. The value of a particular view also depends on which traffic it reveals. On the short road under light platooned demand, advance notice of a red-side platoon can be more valuable than knowing what is still approaching on green.
+
+\subsection{RQ4: does the DQN learn the mechanism?}
+\label{sec:rq4}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Imitation of the exact planner by the DQN's own network (DAgger, three seeds each), on the 24 held-out cases at 150\,m.}
+\label{tab:distill}
+\begin{tabular}{lrrr}
+\toprule
+Controller & $J$ [veh-s] & $d$ [s/veh] & switches / 300\,s \\
+\midrule
+Student, DQN inputs (seeds: 3{,}917 / 3{,}902 / 3{,}925) & \textbf{3{,}915} & \textbf{16.9} & 10.7 \\
+Exact planner, full state (teacher) & 3{,}931 & 17.0 & 10.7 \\
+Student, positions hidden (4{,}149 / 4{,}121 / 4{,}139) & 4{,}136 & 18.5 & 9.9 \\
+Exact planner, stopped view & 4{,}148 & 18.5 & 12.4 \\
+DQN, rate features zeroed (10-seed mean) & 4{,}462 & 20.8 & --- \\
+Committed DQN & 4{,}786 & 23.1 & 7.7 \\
+Max-pressure (tuned) & 4{,}939 & 24.2 & 7.75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{planner_imitation.pdf}
+\caption{Planner imitation. (a) Held-out vehicle-time by training seed, with vertical marks at the mean across replicated seeds. (b) Agreement with the teacher in student-driven training rollouts before each refit. Bands span three initialization seeds. The final held-out costs in (a) use the students after all five refits.}
+
+\label{fig:distill}
+\end{figure}
+
+\paragraph{DQN policy on visited states.}
+On the 4{,}749 MP-visited decision states, the committed DQN agrees with MP in 92.8\%, the stopline planner in 93.5\% and the full planner in 83.2\%. Keep dominates these states, so agreement is interpreted alongside the switch frequencies of 5.6\% for DQN, 2.1\% for MP and 19.7\% for full MPC. DQN switches 7.7 times per closed-loop episode, compared with 10.7 for full MPC. The trained controller behaves more like the count-based policies in these probes. Even the rate-zeroed recipe averages 13.5\% more vehicle-time than full MPC and 7.6\% more than stopped MPC.
+
+\paragraph{Planner imitation.}
+Before the fifth refit, the student with full DQN inputs agrees with the planner in 98.5\% of decisions on its own training rollouts, compared with 91.9\% under stopped inputs. On held-out cases after the fifth refit, the full-input students cost 3{,}915 vehicle-s on average and the teacher 3{,}931. Under stopped inputs the mean rises to 4{,}136 vehicle-s. Averaging students within each case, the paired difference is $-221.5$ vehicle-s ($-5.35\%$, 95\% seed-cluster interval $[-292.6,-150.8]$, 21 of 24 cases lower), comparable to the planners' full--stopped difference of $-5.24\%$.
+
+With supervised targets, the architecture can implement a policy that benefits from the extra spatial information. The experiment changes the learning objective, data collection and optimization, so it leaves the contributions of exploration, delayed credit assignment, sample budget and reward design unresolved.
+
+\subsection{Common switching landscapes and independent policy values}
+\label{sec:final-landscape}
+
+We compared the two-plan theory, full CTM, count-only Bellman, arrival-curve Bellman, ADB and frozen networks on identical 150\,m states. The deterministic reference enumerates legal one-second switch schedules on a 40\,s horizon with zero terminal cost. The panel includes 42 archived platoon states, six additional reference-length states from the earlier 60\,s study recomputed at 40\,s, and an independent $7\times7$ panel. In the independent panel a two-vehicle platoon approaches a 12\,s green with a front delay $\tau$ of 0--6\,s and an opposing queue of 2--10 vehicles. All cases are enumerated in the repository. The reward-trained networks use the committed checkpoint and the first three rate-free seeds. Three full-input and three stopped-view students use existing DAgger checkpoints.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{final_landscape.pdf}
+\caption{Physical and learned switching landscapes on the independent panel. (a--c) Negative gaps favor switching. The contours interpolate the sampled zero crossings. Theory compares two fixed plans, CTM optimizes continuations, and the DQN output is shown in cost-sign units. (d) Varying arrival delay at fixed counts gives a clear crossover. The markers beneath the curves are actions, with filled symbols for switch. (e) The frozen DQN's paired 180\,s discounted returns use identical arrivals after each candidate first action. The diagonal denotes equality, and the bars are 95\% paired bootstrap intervals for stochastic cases. Dry constructed cases have exact returns for the stated horizon.}
+\label{fig:final-landscape}
+\end{figure}
+
+\paragraph{Validation of the physical crossover.}
+The two-plan theory agrees with CTM on 47 of 49 independent states, with 95.7\% balanced accuracy. The first CTM switch is within 0.50\,s of the continuous threshold in all six observable crossovers (mean absolute difference 0.24\,s). Four match the first integer strictly above the threshold. In the other two CTM switches a step earlier. The seventh crossover lies beyond the sampled region. When CTM is constrained to the same two plans, with service durations rounded up to whole seconds and both plans completing service, the mean absolute gap error is 1.98 vehicle-s, with maximum 4.00. Optimal CTM may lower the cost with other later switches, which explains why comparing the same two plans is the more direct magnitude test.
+
+Arrival-curve Bellman and ADB each recover all 49 CTM actions. The count-only Bellman misses all 23 switches. The committed DQN recovers one of those 23 and has 48.3\% balanced accuracy and 3.84 vehicle-s mean CTM first-action regret. In the fixed-count slice of \cref{fig:final-landscape}, the network's scores vary with platoon placement but its preferred action remains keep. The full-input students recover all 23 switches, with 46--49 of 49 total actions correct depending on seed. Stopped-view students agree on 30--33 states. The rate-free DQNs range from 24 to 37 correct states. On a separate set of nine stratified states visited by the DQN under fresh stochastic demand seeds, the DQN, count Bellman and ADB agree with CTM on eight, seven and nine states, respectively. The selected-state results characterize these comparisons; they do not estimate closed-loop error prevalence.
+
+\paragraph{Independent evaluation of the network's action values.}
+We express the network gap in cost units as $\Delta_{\rm net}=-50(Q_{\rm reward,\,switch}-Q_{\rm reward,\,keep})$. For comparison we clone the full simulator state, force each legal first action and follow the frozen DQN, with the same arrivals in both arms. The primary evaluation uses 180\,s of discounted occupancy with $\gamma=0.995$ and zero terminal value; a 40\,s check tests sensitivity to the cutoff. We use 160 paired arrival realizations per visited state and exact dry returns for the constructed states. Intervals bootstrap the paired differences. We separately evaluate the frozen continuation with the same constant rate forecast and discount as a deterministic optimized CTM reference.
+
+On seven selected dry states, $\Delta_{\rm net}$ and the 180\,s return have opposite signs in six cases; the same directions hold at 40\,s. On five selected stochastic visited states, one has an opposite sign at both horizons. In that state the network favors switching with $-9.32$ vehicle-s, while the 40\,s rollout gap is $+3.20$ (95\% $[2.64,3.65]$) and the 180\,s gap is $+7.95$ ($[5.10,10.32]$). With the shared deterministic forecast, its optimized gap is $+16.34$ and its frozen-policy gap $+2.76$. The frozen keep-first continuation costs 13.59 vehicle-s more than the optimized keep continuation, while the switch-first continuation matches the corresponding CTM optimum.
+
+The experiment distinguishes the cost of the learned continuation from the accuracy of its value estimates under finite evaluation horizons. The original network was trained with stochastic arrivals and a 300\,s timeout, and its inputs omit time remaining. The rollout experiment uses a fresh relative horizon and no network bootstrap. The dry states are outside the stochastic training distribution. These comparisons show a mismatch with the measured returns and the physical crossover in the sampled cases. They leave open why the training recipe produced it.
+
+\subsection{Formal guarantees versus empirical evidence}
+\label{sec:formal}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Where formal reasoning is used, under which assumptions, and what kind of evidence supports each claim.}
+\label{tab:formal}
+\begin{tabular}{P{4.3cm}P{5.0cm}P{5.4cm}}
+\toprule
+Claim & Basis & Status \\
+\midrule
+CTM bounds, nonnegativity, conservation & \Cref{lem:ctm}; CFL & Proof; runtime assertion; max residual $1.8\times10^{-14}$ \\
+Exact free-flow transport & \Cref{lem:transport}; CFL $=1$ & Proof (used by ADB and $\tstar$) \\
+No conflicting greens, legal timing (R1) & \Cref{prop:safety}; automaton & By construction; audit of 72 traces \\
+Green-indication window (R2) & \Cref{prop:service}; $2L+\gmax\le W$ & Proof for $L\le5$; violations only where the premise fails \\
+Overload infeasible for any controller & \Cref{prop:capacity} & Proof; stress test is consistent \\
+Entry-queue threshold (R3) & Finite-trace minimum margin & Empirical under tested demand \\
+Near-exhaustive preference & Reduced DP & Numerical results on sampled states and horizons \\
+Optimal first action on full CTM & Schedule enumeration & Exact for a given deterministic forecast, horizon and schedule grid \\
+Shifted arrival curves & Triangular flow diagram without upstream blockage & Approximation for the CTM states \\
+$\tstar$ and red-side lead & \Cref{prop:tau,prop:lead} & Two-plan comparison with a batch; 78 of 80 observed green-side boundaries within 1\,s \\
+ADB tracks MPC & \Cref{alg:adb} & Empirical, 99.25\% matched-state agreement and at most 0.50\,s per vehicle closed-loop gap across reference lengths \\
+Network can imitate the planner & DAgger & Empirical, three seeds per observation \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:formal} summarizes the role of each technique. The monitors themselves are finite-trace STL-style checks with quantitative robustness~\citep{maler2004,donze2010}. In all 72 held-out episodes, every controller satisfied R1--R3. The minimum entry-queue robustness was 24.7 vehicles (DQN), 25.6 (MP) and 26.5 (fixed-time). Under deliberate overload (constant 0.45\,veh/s per approach, total $0.9>0.498$), fixed-time and MP reach entry queues of 53.39 and 53.05 vehicles (robustness $-8.39$ and $-8.05$). Sustained overload eventually exceeds the threshold by \cref{prop:capacity}. These finite-time values depend on the tested controllers and arrival realization. At 0.22\,veh/s per approach no violation occurs.
+
+\FloatBarrier
+\subsection{Discussion and limitations}
+\label{sec:discussion}
+
+\paragraph{Scope of the model.}
+The timing guarantee concerns a green indication, and observed queue margins concern finite traces. The plant has one lane per approach, a homogeneous triangular flow diagram and unconstrained downstream sinks. Yellow has zero modeled discharge. Sensing is exact in simulation. In the field, stop-line arrival times would require estimates from detectors, shock-wave methods~\citep{liu2009} or connected vehicles~\citep{feng2015}.
+
+\paragraph{Scope of the optimization.}
+The CTM planner optimizes deterministic schedules with zero terminal cost and a frozen-rate forecast. ADB adds the free-flow arrival-curve approximation and an exhaustive continuation. The largest ADB gaps occur on long roads. A controlled study of upstream blockage, or a comparison with stochastic lookahead, would test whether the same arrival-time balance explains the additional dynamics.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+In this model a switch has a physical opportunity cost. Starting clearance now allows earlier service on red but can strand an imminent green-side platoon. The two-plan threshold gives this tradeoff in closed form, and the matched-count CTM results show where it changes the preferred action. The arrival-curve rule recovers most decisions while summarizing the road state in terms of when traffic reaches the stop line. The regime analysis shows that the saving persists near the capacity ceiling and grows in absolute terms with longer clearance.
+
+The committed DQN improves on fixed-time. Its advantage over tuned pressure remains uncertain and varies across retraining seeds. The same network can imitate the planner and benefit from a full density input. On the independent panel, the theory reproduces the CTM crossover while the reward-trained DQN largely misses it. Frozen-policy returns show how both the continuation and the learned gap can contribute to discrepant first actions. The principal methodological step was to compute first-action values independently of the network. That comparison exposed both a rounding defect in the reduced model and the effect of counting free-flow travel time when comparing road lengths.
+
+% =====================================================================
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+% =====================================================================
+\appendix
+\section{Parameters}
+\label{app:params}
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lp{6.3cm}p{6.2cm}}
+\toprule
+Symbol & Meaning & Value \\
+\midrule
+$\Delta x,\ \Delta t$ & cell length, time step & 15\,m, 1\,s (CFL: $\vf\Delta t/\Delta x=1$) \\
+$n$ & cells per road & 10 (150\,m); also 20 and 40 \\
+$\vf,\ w,\ \rhoJ$ & free-flow speed, wave speed, jam density & 15\,m/s, 5\,m/s, 0.15\,veh/m \\
+$\Qmax,\ \rhoc$ & capacity, critical density (derived) & 0.5625\,veh/s, 0.0375\,veh/m \\
+$\mu$ & saturation (stop-line) rate & 0.56\,veh/s \\
+$\gmin,\ \gmax$ & green limits & 8\,s, 40\,s \\
+$y,\ r,\ L$ & yellow, all-red, lost time & 3\,s, 2\,s, 5\,s (regime study: $r\in\{1,2,4,7\}$) \\
+$T$ & episode length & 300\,s (regime study: 600\,s) \\
+$W$ & service window (\cref{prop:service}) & 50\,s \\
+--- & entry-queue warning level (R3) & 45 vehicles \\
+$H$ & planner and ADB horizon & 60\,s; later switches on a 2\,s grid in closed loop \\
+\bottomrule
+\end{tabular}
+\end{table}
+Seeds: DQN training 513--692 (robustness study: training seeds 513--522); baseline validation 1101--1106; test 2101--2112; regime validation 1201--1206; regime test 3101--3112.
+
+\section{Reproducibility}
+\label{app:repro}
+The simulation code and numerical results are available at repository commit \texttt{78ee170}. Reference artifacts are in \texttt{outputs/final/}; follow-up results are in \texttt{outputs/investigation/}. The repository's \texttt{report/RESULTS.md} gives figure and table provenance, aggregation formulas and commands. To check the code and regenerate the report from stored data, run these commands from the repository root in the project environment.
+{\small
+\begin{verbatim}
+python -m pytest -q
+python report/make_figures.py
+cd report
+latexmk -pdf -interaction=nonstopmode -halt-on-error \
+        -outdir=build final_report.tex
+\end{verbatim}
+}
+
+\section{Corrections to the preliminary report}
+\label{app:corrections}
+The reduced model now preserves fractional arrivals. The original coarse grid gives the same preferred actions with corrected queues, although the action values change substantially. The finer scan gives a near-exhaustive preference on the tested grid (\cref{sec:rq2}). The committed DQN is one example from a variable training recipe (\cref{sec:rq1}). The null matched-mass DQN probe and the systematic planner counterfactuals assess different state families (\cref{sec:rq3,sec:rq4}). Finally, the full--stopped planner saving stays close to 5\% of total vehicle-time across lengths and grows as a share of signal delay (\cref{tab:closedloop}).
+
+\section{Physical boundary tests and the Bellman-to-DQN comparison}
+\label{app:physicalchain}
+
+The discrete transition advances the two density fields and source queues using the upstream receiving flux and signal-controlled downstream flux in \cref{sec:ctm}. It advances the signal mode and clock independently of demand. Let $G_\lambda(x,u)$ denote this joint transition for a deterministic arrival forecast. At the one-second reference resolution the full-state cost recursion is
+\[
+V_h(x)=\min_{u\in{\cal U}(x)}\{N(x)+V_{h-1}(G_\lambda(x,u))\},\qquad V_0=0.
+\]
+On a refined mesh, each control second accumulates the pre-step occupancy integral over the CTM substeps. Held green or clearance is unchanged within that second. At an initial green age of eight seconds, there are 972 legal schedules over 40 seconds. Partitioning by first action gives $Q(\textsf{keep})$ and $Q(\textsf{switch})$. This supplies a cost benchmark for the learned action. The DQN maximizes expected discounted reward with one-step reward $-N/50$ and stochastic arrivals. Even applying the DQN's discount to the deterministic 40\,s costs changes two of the 58 preferred actions relative to undiscounted cost.
+
+In a 600\,m analytical boundary test, a 0.30\,veh/s inflow into initial density of 0.02\,veh/m produced a red-stop shock with predicted speed $-2.31$\,m/s. Integrated red density error was 0.144 vehicles on the 15\,m mesh and 0.054 on the 1.875\,m mesh at 30\,s, with a nonmonotone refinement sequence. Opening a jammed link discharged 11.2 vehicles in 20\,s as predicted by the saturation rate. The clearing-front density error fell from 2.27 to 0.93 vehicles across the same meshes. A jammed red entrance retained the full inflow in the source queue.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{physical_chain.pdf}
+\caption{Negative first-action gaps favor switching. At left, moving a free-flowing platoon changes the preferred action across all three spatial meshes. At right, moving a congested block changes the CTM cost gap despite identical curves supplied to the arrival-curve Bellman model.}
+\label{fig:physicalchain}
+\end{figure}
+
+\Cref{fig:physicalchain} illustrates the matched comparison. The full CTM prefers switching on 19 of 42 platoon states, while the count-only Bellman model keeps on every one. A point-queue Bellman calculation with the estimated arrival curves recovers all 42 preferred actions in this panel. The committed DQN agrees on 27. On 16 jam states, shifting congestion from the stop line to the entrance changes the CTM gap by 84 vehicle-s per matched pair at 15\,m resolution. Both placements still favor keep. This construction changes both inlet supply and initial stop-line demand. It establishes a limitation of the arrival-curve representation without isolating the inlet effect. Preferred actions agree across the 15, 7.5 and 3.75\,m meshes on all 58 states.
+
+Finally, six DQN training runs paired one-step and eight-step targets across three training seeds at 180 episodes per run. Each variant faced the same 24 fresh held-out cases. The eight-step return increased mean vehicle-time by 395--1{,}187 vehicle-s per seed and recovered almost none of the preferred platoon switches. Longer targets include more actions from the exploratory behavior policy in this implementation. The experiment establishes that this specific target change performed worse on the tested cases. Numerical provenance and reproduction commands are in \texttt{INVESTIGATION.md}, section 9.
+
+
+\paragraph{Departure audit under inlet blockage.}
+Under matched external arrivals and equal initial occupancy, cumulative departures $D$ give the exact pre-step identity
+\[
+J_{\rm switch}-J_{\rm keep}
+=\Delta t \sum_{k=0}^{K-1}\left(D_{\rm keep}^k-D_{\rm switch}^k\right).
+\]
+The inlet flux cancels from total mass because the source queue is counted. The numerical replay checks this identity to $10^{-9}$ vehicle-s for both minimizing schedules. In the high-demand same-density intervention, a four-second inlet cap raises keep-first cost from 405.34 to 450.44 vehicle-s, with switch-first cost fixed at 442.40. The first green discharge shifts from step 6 to 19 in the optimized keep branch; red starts at step 6 instead of 21 because the continuation switches earlier. The dry placement comparison changes discharge timing even without inlet arrivals. At moderate demand the metered reversal disappears when the horizon extends to 50\,s. A point-queue model with the known cap imposed on source admission preserves free-flow travel time for that admitted mass, but its congestion projection still predicts a positive gap of 53.60 vehicle-s on the high-demand reversal. This is a bounded negative test of the approximation.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{inlet_departures.pdf}
+\caption{Departure history differences between the two optimized first-action schedules. The discrete sum of each trace gives the corresponding switch-minus-keep cost gap. The curves show a dry relocation, a robust same-density inlet-cap reversal, and a horizon-sensitive moderate-demand case.}
+\end{figure}
+
+\end{document}
