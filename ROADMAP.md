@@ -2,6 +2,8 @@
 
 Updated 2026-12-06. Baseline: commit 14373cb268642c0d56916731960f7a584ef000d6.
 
+Status: the bounded two-intersection investigation is complete. [Investigation §12](INVESTIGATION.md#12-zero-shot-transfer-to-two-connected-signals) records the four scientific answers, provenance, and reproduction commands. Further topology changes or training await owner review.
+
 ## Scope and existing evidence
 
 The isolated-intersection class-project investigation is scientifically complete for its intended scope: LWR/CTM and hybrid signal model; independent two-plan switching criterion and arrival-curve delay balance (ADB); 47/49 analytical and 49/49 ADB agreement on the final controlled panel; learned switching landscapes, frozen-policy return evaluation, imitation and inlet-admission counterexamples. See INVESTIGATION.md §§1–11 and report/final_report.tex. The final controlled dry panel is not representative of all traffic; the DQN agreed on 31/32 candidate visited states. Do not reopen prior work or alter the archived results to make the transfer experiment look favorable. Preserve the submission manuscript; add a short extension only after verified results and owner review. This is a bounded new investigation, not a requirement to finish the class project.

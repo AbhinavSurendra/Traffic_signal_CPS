@@ -1,0 +1,93 @@
+{
+  "regimes": {
+    "light": 0.08,
+    "moderate": 0.16,
+    "heavy": 0.23
+  },
+  "horizon": 600,
+  "test_seeds": [
+    6101,
+    6102,
+    6103,
+    6104,
+    6105,
+    6106,
+    6107,
+    6108,
+    6109,
+    6110,
+    6111,
+    6112
+  ],
+  "validation_seeds": [
+    6001,
+    6002,
+    6003,
+    6004
+  ],
+  "candidates": [
+    0,
+    10,
+    20,
+    29,
+    39,
+    48
+  ],
+  "offsets": {
+    "heavy": 48,
+    "light": 48,
+    "moderate": 48
+  },
+  "pressure_margin": 8.0,
+  "reference_green": 24,
+  "adapter_window": 10,
+  "sensitivity_window": 20,
+  "spill_supply_veh_s": 0.05,
+  "checkpoint_source": "isolated final diagnostics",
+  "missing": [],
+  "checkpoints": {
+    "dqn": {
+      "kind": "reward",
+      "path": "outputs/final/dqn.pt",
+      "sha256": "ae3349f29a6552367791da3bdb68a5bc1626a7a159637ad6853b160f0ad280b0"
+    },
+    "rate_free_513": {
+      "kind": "rate_free",
+      "path": "outputs/investigation/seed_study/ckpt/no_rate_obs_s513.pt",
+      "sha256": "20afb328e95caa11874d9175b47cebce5e1bb41829c46c49015304cc904feb1f"
+    },
+    "student_full_513": {
+      "kind": "student_full",
+      "path": "outputs/investigation/distill/ckpt/full_s513.pt",
+      "sha256": "422c2cf330f3cbad19c96f4a2e4cb519603ffc41f51ca1771058f476078c535b"
+    },
+    "rate_free_514": {
+      "kind": "rate_free",
+      "path": "outputs/investigation/seed_study/ckpt/no_rate_obs_s514.pt",
+      "sha256": "4ca15eb8c3e770c25736ff38dd3e45b19e8243d556f0dbc2f661c3f2d69808ac"
+    },
+    "student_full_514": {
+      "kind": "student_full",
+      "path": "outputs/investigation/distill/ckpt/full_s514.pt",
+      "sha256": "92de0dbea46ee58e105bc546a43bb4eff82d559572af88a59908845ae1c3f7a7"
+    },
+    "rate_free_515": {
+      "kind": "rate_free",
+      "path": "outputs/investigation/seed_study/ckpt/no_rate_obs_s515.pt",
+      "sha256": "bda93da08383fab9acd8aaf2ce612a59d7ad8cb847325ae79f2e38097f96494a"
+    },
+    "student_full_515": {
+      "kind": "student_full",
+      "path": "outputs/investigation/distill/ckpt/full_s515.pt",
+      "sha256": "60b20eaea28532a93b30d37ddfb759af851df054153b6bf7ffab7d9b63a0f639"
+    }
+  },
+  "source_sha256": {
+    "traffic_cps/network.py": "c8ba99dfa25cb04d2cb1172a34d1bb8a25f9e654d24603966b9907c1366a2130",
+    "traffic_cps/core.py": "546d73bdd982445e381bf9ee796a3f981ddd9afbdb1a453bc0684803763c853c",
+    "traffic_cps/arrival_rule.py": "3ecbc149fdd604f5fdf622a2f29dd47f19608d6dd896d2469daec0edff1801fe",
+    "scripts/network_transfer.py": "a62bb722675fdb5d4af3bb8af8b91bb66bb66d3b51caf6e305fe2c7c49373b19"
+  },
+  "numpy": "1.24.4",
+  "torch": "2.4.1+cpu"
+}

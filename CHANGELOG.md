@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06: Two-intersection zero-shot transfer
+
+- Added a conservative two-junction corridor, shared Godunov sending and receiving functions, and original-network observation adapters. Verified isolated parity, simultaneous transfer, blockage and release, action legality, and network mass balance on the remote machine.
+- Evaluated frozen DQN and imitation checkpoints against five paced or local baselines on paired external arrival streams. Ran conditional coupled-CTM counterfactuals and audited both branches through cumulative network departures.
+- Published the two-junction evidence and figures under outputs/investigation/network_transfer/. All 41 tests passed. No checkpoint was retrained and the class manuscript was preserved.
+
 `outputs/final/` (the report's snapshot) is unchanged throughout. `SHA256SUMS.txt` records the
 package as first committed (1b56bff): every file under `outputs/final/` still matches it, and
 the source and documentation files changed in the entries below differ from it on purpose.

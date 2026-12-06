@@ -1,0 +1,17 @@
+{
+  "source_sha256": "c41a5c46d583ad9f66fdc979f60f7c45e2152b3be3c7e996c2bf0a406a188e71",
+  "forecast": "zero external inflow",
+  "reference": "conditional J2 fixed 24s; joint sensitivity restricted to 2 s durations",
+  "chosen_a": 4,
+  "chosen_b": 2,
+  "primary_horizon_s": 40,
+  "sensitivity_horizons_s": [
+    35,
+    45,
+    30
+  ],
+  "sensitivity_cells_m": [
+    7.5,
+    3.75
+  ]
+}

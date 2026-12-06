@@ -4,6 +4,8 @@ This is a reproducible **research prototype**, not a production traffic-signal c
 
 ## Repository guide for a local agent
 
+The [two-intersection zero-shot study](INVESTIGATION.md#12-zero-shot-transfer-to-two-connected-signals) tests the frozen isolated policies on a conservative shared-link CTM. See the [roadmap](ROADMAP.md) and [network evidence](outputs/investigation/network_transfer/).
+
 **CSCI 513 final report:** [PDF](report/final_report.pdf), [LaTeX source](report/final_report.tex), and [numerical provenance and build commands](report/RESULTS.md). [HANDOFF.md](HANDOFF.md) records the recovery and current project status.
 
 The [final theory–CTM–DQN diagnostic](INVESTIGATION.md#11-final-comparison-of-physical-theory-optimal-ctm-actions-and-learned-values) compares common-state switching landscapes and independently evaluates the frozen network's first-action values. Its [data and figures](outputs/investigation/final_diagnostics/) include paired returns and the bounded inlet audit.

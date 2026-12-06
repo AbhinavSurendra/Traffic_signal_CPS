@@ -1,0 +1,14 @@
+{
+  "free_platoon": {
+    "first_transfer": 0,
+    "first_main_exit": 10,
+    "blocked_steps": 0,
+    "mass_residual": 4.440892098500626e-16
+  },
+  "spillback": {
+    "first_transfer": 10,
+    "first_main_exit": 0,
+    "blocked_steps": 24,
+    "mass_residual": 3.1086244689504383e-15
+  }
+}

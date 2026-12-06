@@ -14,6 +14,14 @@ import copy
 import numpy as np
 
 
+def receiving_flux(cfg, rho):
+    return np.minimum(cfg.capacity, cfg.wave_speed * (cfg.jam_density - rho))
+
+
+def sending_flux(cfg, rho):
+    return np.minimum(cfg.capacity, cfg.free_speed * rho)
+
+
 class Phase(IntEnum):
     A_GREEN = 0
     A_YELLOW = 1
@@ -199,10 +207,10 @@ class CTMIntersection:
         return (1. - p["burst"]) * self.base_demand + p["burst"] * p["mu_up"] * on
 
     def receive(self, rho):
-        return np.minimum(self.cfg.capacity, self.cfg.wave_speed * (self.cfg.jam_density - rho))
+        return receiving_flux(self.cfg, rho)
 
     def send(self, rho):
-        return np.minimum(self.cfg.capacity, self.cfg.free_speed * rho)
+        return sending_flux(self.cfg, rho)
 
     @property
     def road_vehicle_count(self):

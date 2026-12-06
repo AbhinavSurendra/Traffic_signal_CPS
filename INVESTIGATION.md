@@ -669,3 +669,69 @@ python -m pytest -q
 - **Q3. Mechanism:** timing of stop-line service relative to clearance governs the free-flow crossover. The inlet example changes the cost entirely through discharge, with no direct charge for admission.
 - **Q4. Reduction:** free-flow point-queue arrival curves recover all decisions on the compact independent panel. Known-cap correction to the current projection alone fails on the congested demonstration.
 - **Q5. Learned mechanism:** full-input imitation largely recovers the physical boundary. The reward-trained DQN and its independently evaluated continuation show sizable disagreements on selected states; no new training or general congestion reduction is needed to close this class report.
+
+## 12. Zero-shot transfer to two connected signals
+
+### Corridor, policy inputs and verification
+
+```text
+External mainline -> A1 -> [J1] -> A2 (shared link) -> [J2] -> mainline exit
+                           ^                           ^
+External side 1  -> B1 ---+     External side 2 -> B2 -+
+                           -> side 1 exit              -> side 2 exit
+```
+
+The four links each use the isolated 150 m, 15 m cell, one-second CTM configuration. Three external queues feed A1, B1 and B2. The single rate \(f_{12}\) is the minimum of A1's sending demand, A2's receiving supply and the signal discharge cap while J1 serves mainline. Both junctions apply their original 8–40 s green bounds and 3 s yellow plus 2 s all-red. All flows use the same pre-step densities. A2 has no duplicate entry buffer. Counting each road and source queue once makes internal transfer cancel from the network mass balance. Vehicle-time uses pre-step occupancy.
+
+The five new regression and coupling tests cover equivalence at both junctions when the relevant boundary is equivalent, exact observation construction and rate masking, conservation with internal flow, receiving blockage and release, order of signal updates, state bounds, and phases. The prior 36 tests were retained. The remote suite passed all **41 tests**. The deterministic benchmarks ran before the paired stochastic evaluation. With an open A2, the pulse crossed J1 at step 0, and its discharge profile reappeared at the J2 mainline exit exactly 10 s later. With A2 initially jammed, J2 started releasing at step 0 but A2 did not admit the waiting J1 pulse until step 10. The response length includes the CTM's numerical release front and a positive-supply detection tolerance; it is not a claim of a sharp backward-wave arrival at 10 s. The mass residual was at most \(3.2\times10^{-15}\) vehicles in these benchmarks and \(2.7\times10^{-14}\) vehicles across stochastic traces. [Deterministic figures and raw traces](outputs/investigation/network_transfer/benchmarks/)
+
+Each checkpoint controls both junctions with its original A/B phase order, density normalization and legal actions. J2's A2 input has a zero external queue feature. The rate-free DQN uses the original zeroed rate channels. The original DQN and full-input students see a causal ten-second mean of completed J1 transfers, padded initially with zeros, for the otherwise undefined A2 rate. The rule-based ADB uses the same causal rate estimate and its original isolated forecast, which omits receiving constraints. A 20 s window tests sensitivity of the original DQN. In heavy traffic, the original DQN's A2 adapter spans 0 to 0.56 veh/s at the 5th and 95th episode-average percentiles, extending above the original variable/wave training support of at most 0.435 veh/s. The study includes the three prespecified rate-free seeds and three full-input students from the prior manifest. All hashes matched. Their checkpoint weights were frozen. Student outputs are classifier scores.
+
+### Paired robustness, congestion and progression
+
+The primary panel uses 12 held-out external arrival seeds (6101–6112) per rate (0.08, 0.16 and 0.23 veh/s per external source). Each of the 13 policy configurations sees the exact same three pre-generated Poisson sequences within a regime/seed, verified by stream hash. Runs start with empty links and source queues, last 600 s, and have no warm-up. Unless a fixed offset is specified both signal clocks start in A-green at zero. For the static timing baseline, four separate validation seeds (6001–6004) per regime select among downstream clock advances of 0, 10, 20, 29, 39 and 48 s. The selected advance was 48 s at each rate, equivalent to a 10 s lag in the 58 s fixed cycle. Both fixed baselines use 24 s green. Both pressure baselines use margin 8 vehicles. The receiving-aware variant subtracts A2's above-critical mass from A1's congestion pressure, with all sink pressures zero. It is a heuristic. A full legal cycle at saturated service limits equal per-movement service to approximately 0.249 veh/s with 40 s greens. The 0.23 loads are close to that ideal single-intersection bound. Finite windows do not establish stability of the coupled controls.
+
+| Frozen policy or reference | Light mean vehicle-s | Moderate mean vehicle-s | Heavy mean vehicle-s |
+| --- | ---: | ---: | ---: |
+| Fixed, zero offset | 3,941 | 9,565 | 20,540 |
+| Fixed, validation offset | 3,678 | 8,690 | 19,045 |
+| Queue pressure | 4,436 | 10,236 | 21,082 |
+| Receiving-aware pressure | 4,436 | 10,453 | 20,992 |
+| ADB | 2,742 | 7,018 | 14,993 |
+| Original DQN, 10 s window | 4,327 | 10,267 | 19,793 |
+| Original DQN, 20 s window | 4,383 | 10,447 | 19,669 |
+| Rate-free DQN, seed 513 | 4,162 | 10,300 | 20,428 |
+| Rate-free DQN, seed 514 | 3,228 | 8,388 | 17,794 |
+| Rate-free DQN, seed 515 | 3,520 | 8,586 | 18,560 |
+| Full-input student, seed 513 | 2,667 | 6,940 | 15,001 |
+| Full-input student, seed 514 | 2,617 | 6,963 | 15,046 |
+| Full-input student, seed 515 | 2,600 | 6,902 | 15,142 |
+
+Paired 95% percentile intervals resample seed-level differences with 4,000 draws per statistic. The original DQN costs more than coordinated fixed time in all regimes, with heavy difference **+748** [191, 1,359] vehicle-s. Rate-free seed 514 improves light and heavy cost, with heavy difference **−1,251** [−1,650, −901], but the moderate interval crosses zero. Rate-free seed 513 loses to coordinated fixed time in all three regimes. Seed 515 improves light demand; moderate and heavy differences are unresolved. Both ADB and the full-input students reduce cost relative to coordinated fixed time. This supports transfer of the arrival-aware physics and imitation policy on this corridor, and mixed policy-level transfer from isolated reward training. The second causal input window does not resolve the original DQN's shortfall. [Paired differences](outputs/investigation/network_transfer/study/paired_vehicle_time.pdf)
+
+To measure progression, we count mass entering the final A2 cell against whether mainline green is available on its first eligible service step. We also shift actual J1 transfers by the unobstructed travel time of 10 s and measure projected arrival-on-green overlap. The first measure is affected by queue storage and receiving restrictions inside A2. Neither measure alone proves anticipation. A2 delay uses the area between its cumulative admitted mass shifted by 10 s and its actual departures; incomplete cohorts are truncated by the window. Across heavy episodes, coordinated fixed time yields **100%** overlap on both definitions and zero A2 excess time in the tested geometry. ADB's two overlap measures are **87.0% and 66.4%**, with 42.8% of time on downstream main green. Although ADB delays A2 traffic more, it saves roughly **4,052 vehicle-s** network-wide, including less excess time on A1, B1 and B2. Near-perfect mainline progression can coexist with a worse network objective. The original DQN's actual overlap is 87.7% but its free-flow projection is 57.3%, illustrating how congestion can inflate the former relative to the latter.
+
+Blocked green means J1 has positive sending demand and the receiving supply is below its otherwise available discharge. A spill episode requires A2 entrance supply \(\leq 0.05\) veh/s on consecutive sampled seconds. In heavy runs, rate-free seed 513 has about **84 s** blocked green per episode versus **0 s** for the offset reference, even though its A2 entrance never crosses the more severe spill threshold. Queue pressure averages 62.4 blocked seconds and 2.2 spill seconds. The receiving-aware heuristic cuts blocked green by **31.8 s** versus queue pressure (paired interval [−49.0, −14.7]) and lowers A2 delay, but its network cost difference **−90** vehicle-s has an interval of [−1,086, 898]. It shifts waiting upstream on A1. Sink counts, residual occupancy, external queues, per-link delay, signal switches and clearance, observation ranges and sample traces are retained with the episode data. Exit counts over 600 s do not establish recurrence or safety. [Representative heavy traces and episode tables](outputs/investigation/network_transfer/study/)
+
+### Common-state mechanisms and independent coupled optimal control
+
+**Arrival time with open receiving.** At fixed J1 counts (two moving and four opposing vehicles), a green age of 12 s and zero external arrivals, move the platoon to front delays of 0, 2, 3, 4, 5 and 6 s. The independent two-plan rule predicts a crossover at **3.62 s**. It, isolated CTM, ADB and the J1-local optimum with open downstream supply all favor switching at delays of 4 s and above. The original DQN keeps throughout. The full-input student with seed 513 follows the local crossover. The corridor-optimal action conditioned on the same 24 s J2 schedule keeps in all six cases. Its switch-minus-keep gap still falls from **+39.36 to +3.36 vehicle-s** as the platoon moves away. Serving the platoon early can allow it to reach J2 during its current green, so the global benefit of keeping extends beyond the point where locally prioritized service would switch. This case shows what transfers from free-flow theory and where the additional junction changes the objective.
+
+**Receiving supply at identical J1 input.** Holding both J1 density fields, queues, phase, green timer and rate features fixed, vary A2 from empty to uniform 0.09 veh/m to jam. J2 starts with the same green clock and the same prescribed 24 s continuation. Zero exogenous inflows isolate discharge timing. All four prespecified mass pairs reverse from global keep to switch between empty and jammed A2. The full J1 observation was exactly equal across each trio; frozen score gaps were identical as well. These are matched cases of information outside J1's observation. They do not imply every congested state should switch.
+
+The plotted four-vehicle green/two-vehicle red pair gives the largest observed change among the four prespecified pairs. At 40 s, the conditional corridor gap is **+87.92**, **−2.00**, and **−2.00 vehicle-s** at initial A2 supply of 0.5625, 0.30 and 0 veh/s. The exact J1-local optimal gaps are **+56.56**, **+31.82** and **−2.11**. All tested networks keep throughout this trio. In the intermediate case, even a controller with complete network state would prefer keep if it optimized only J1 occupancy. The local and global objectives can differ independently of observation aliasing. The open/jam sign reversal survives 35 and 45 s conditional horizons, CTM refinements to 7.5 and 3.75 m with a fixed one-second control clock, and a restricted 30 s joint search with a two-second switch-duration grid. The main 40 s comparison enumerates 968 schedules for J1 with the same prescribed J2 continuation. These are deterministic conditional or restricted optima.
+
+**Discharge audit.** We independently replayed both minimizing action branches of every main comparison and recovered their costs and the exact cumulative network-exit identity to \(10^{-9}\) vehicle-s. For the plotted open case, the keep branch transfers 3.92 vehicles early, starts the A2 exit at step 10 and starts B1 exit at step 12. The switch branch starts B1 exit at step 5 but loses the later mainline exit opportunity in the horizon. In the jammed case the minimizing keep branch transfers no vehicles, and both actions release the same cumulative A2 mass. Switching serves the two B1 vehicles one second earlier, giving the exact −2 vehicle-s difference. At intermediate density, the minimizing keep branch admits 0.30 vehicles to A2 without increasing the measured network exits. This tracks how receiving supply and release propagation interact with the signal clock. Internal transfer can reduce local occupancy immediately, while network occupancy changes only when vehicles exit. [Matched-state figure and raw histories](outputs/investigation/network_transfer/counterfactuals/)
+
+### Reproduction and stopping point
+
+Use the designated remote Python environment from the repository root:
+
+```sh
+python -m pytest -q
+python scripts/network_transfer.py benchmarks --output outputs/network_benchmarks
+python scripts/network_transfer.py study --workers 10 --output outputs/network_study
+python scripts/network_counterfactual.py --output outputs/network_counterfactuals
+```
+
+The published [compact evidence](outputs/investigation/network_transfer/) includes the raw paired episodes, checkpoint and source hashes, all intermediate receiving states, candidate action timings and network-exit histories. The deterministic benchmark and the stochastic comparisons reproduce the isolated geometry and use the original checkpoints. The four questions have bounded answers: reward-trained transfer is seed-dependent, progression is measurable and can conflict with system-wide cost, hidden receiving capacity and objective mismatch both limit local transfer, and independently computed physical costs explain specific learned successes and failures under those conditions. The two-junction investigation stops here for review. The class manuscript and isolated snapshots are untouched.

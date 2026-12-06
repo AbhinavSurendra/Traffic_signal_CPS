@@ -1,11 +1,12 @@
 # Traffic Signal CPS handoff
 
-## New active task — 2026-12-06
+## Two-intersection zero-shot extension — 2026-12-06
 
 - Owner approved a zero-shot network-transfer extension after the completed class-project study at 14373cb. See [ROADMAP.md](ROADMAP.md) and the new leading section of AGENTS.md.
-- No network implementation or experiment has yet been performed by this roadmap update. Prior isolated results and manuscript remain intact.
-- Exact next step: inspect the existing CTM, signal automaton, checkpoint loading and observation mapping; implement a separate conservative two-intersection environment and regression tests. Verify single-step transfer/mass balance and deterministic platoon/spillback benchmarks before the paired frozen-policy evaluation.
-- Follow the bounded matched-state and network-vs-local cost diagnostics; stop after the two-intersection milestone. Maintain this handoff after each milestone.
+- Implemented and verified the corridor on main, based on 1920605. All 41 remote tests passed. The deterministic pulse propagated across A2 in 10 s in open flow, and jammed A2 initially blocked its transfer.
+- Completed the paired 468-episode panel. The original DQN lost to coordinated fixed time, rate-free transfer varied across seeds, and ADB and full-input imitation transferred well. Under identical J1 observations, downstream supply reversed the coupled CTM action in four matched examples. The highlighted reversal survived mesh, horizon and restricted joint-search checks.
+- Reproduction, caveats and the exact reported numbers are in INVESTIGATION.md §12. Tables, logs and figures are under outputs/investigation/network_transfer/. The class manuscript and original isolated snapshot remain intact.
+- No network computations are running. The next action is owner review of the two-intersection results. Larger networks, new training and broader congestion reductions remain paused.
 
 ## Final class-project pass
 
