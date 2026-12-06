@@ -1,5 +1,12 @@
 # Traffic Signal CPS handoff
 
+## New active task — 2026-12-06
+
+- Owner approved a zero-shot network-transfer extension after the completed class-project study at 14373cb. See [ROADMAP.md](ROADMAP.md) and the new leading section of AGENTS.md.
+- No network implementation or experiment has yet been performed by this roadmap update. Prior isolated results and manuscript remain intact.
+- Exact next step: inspect the existing CTM, signal automaton, checkpoint loading and observation mapping; implement a separate conservative two-intersection environment and regression tests. Verify single-step transfer/mass balance and deterministic platoon/spillback benchmarks before the paired frozen-policy evaluation.
+- Follow the bounded matched-state and network-vs-local cost diagnostics; stop after the two-intersection milestone. Maintain this handoff after each milestone.
+
 ## Final class-project pass
 
 - Fast-forwarded to 6ace5ee and completed the final roadmap: 42 archived, 6 earlier and 49 independent platoon states, 9 stratified DQN-visited states, and 12 independent frozen-policy gap checks. The theory matched 47/49 independent actions and the committed DQN 25/49. Six dry states and one visited state showed opposite network versus return preferences at both horizons.

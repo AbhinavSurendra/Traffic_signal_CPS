@@ -1,5 +1,13 @@
 # Instructions for the local coding/research agent
 
+## Active extension — frozen-policy transfer to connected intersections (2026-12-06)
+
+The owner has authorized a bounded new study after completing the isolated-intersection class project at 14373cb. Read [ROADMAP.md](ROADMAP.md) for the active scientific questions, conservative two-intersection setup, frozen checkpoint/observation requirements, paired evaluation, matched downstream-supply counterfactuals, and stopping criteria. This section and ROADMAP.md supersede older immediate-task priorities. The earlier sections are historical scientific guidance, not a request to rerun completed work.
+
+Start with two one-way connected intersections, identical local physical parameters and signal timing. Preserve existing policies and their exact preprocessing/action masks; prioritize rate-free frozen DQN, then original DQN and available imitation checkpoints. Verify conservative shared-link flux and global mass balance. Evaluate fair local and downstream-aware baselines under paired external arrival streams; distinguish local discharge from network exits. Compare the independent physical predictions, coupled CTM first-action values and learned responses on common states. In particular, hold the entire local observation fixed and vary downstream receiving capacity to test observation aliasing. The goal is mechanistic generalization, not a performance-only benchmark or retraining campaign.
+
+Use the designated remote resource for simulations. Maintain HANDOFF.md, INVESTIGATION.md and CHANGELOG.md, commit reproducible compact artifacts, and leave the class submission manuscript and original numerical snapshots intact. Stop at the two-intersection milestone and seek owner review before expanding to larger networks or new training.
+
 ## Final class-project priority — close the theory–numerics–RL loop (2026-12-04)
 
 Status: the focused class-project pass is complete. See [INVESTIGATION.md section 11](INVESTIGATION.md#11-final-comparison-of-physical-theory-optimal-ctm-actions-and-learned-values) and the [active manuscript](report/final_report.pdf) for the landscapes, frozen-policy value checks, bounded inlet audit and reproducibility commands. Further congestion-model development and additional RL training belong to a separate research extension.
