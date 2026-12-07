@@ -87,6 +87,87 @@ next to max-pressure.
 `ramp_metering/`. Coordinating the signal with the ramp meter under the storage spec is the
 "street–freeway interaction" topic from the meeting.
 
+## Ramp metering at the corridor exit (7 Dec 2026)
+
+The two-intersection corridor (INVESTIGATION.md §12) sends J2's mainline discharge into an
+unrestricted sink. In LA such an arterial often ends at a freeway on-ramp; Lankershim Blvd and
+US-101, both NGSIM sites, meet at one interchange. `traffic_cps/ramp_corridor.py` replaces the
+sink with a metered on-ramp that holds `storage` vehicles. When the ramp is full, J2's mainline
+green can discharge only into the space the meter frees. The queue then spills back through A2
+to J1, the same downstream-supply mechanism §12 found behind blocked greens and action reversals.
+
+**Setup.** Coordinated fixed time from §12 (24 s green, J2 advanced 48 s); storage 20 vehicles
+(about 150 m, one lane); merge capacity 0.5 veh/s; queue override at 80% of storage. The arrival
+streams are §12's test streams (seeds 6101–6112, same generator), so results pair with §12.
+Without an override, the model is order-preserving for a fixed plan, so a certificate covers
+whole demand envelopes. Six new tests (`tests/test_ramp_corridor.py`) check:
+
+* the exact match with `Corridor` when the ramp never binds;
+* network mass balance including the ramp;
+* the storage bound;
+* blocking and release;
+* order preservation;
+* soundness of the certificate against random arrivals and merge capacity.
+
+Run: `python scripts/ramp_corridor_study.py` → `outputs/investigation/ramp_corridor/`.
+
+**Results.**
+
+* *The spillback chain, timed.* With constant heavy demand (0.23 veh/s per source) and a
+  0.15 veh/s meter, the ramp fills at 256 s and J2's green is blocked from the same second. J1's
+  green is blocked from 311 s, 55 s later, because A2 has filled. Street vehicle-time rises from
+  12,059 to 17,185 vehicle-s over 600 s. (`benchmark.png`)
+* *Override protects the street by giving up metering.* On the 12 paired heavy streams:
+
+  | Meter | Extra street vehicle-s vs open sink [95% CI] | J2 / J1 blocked green (s) | Override active (s) | Peak freeway inflow (veh/min) |
+  |---|---|---|---|---|
+  | 0.10 veh/s | +10,244 [9,558, 10,826] | 117 / 112 | – | 6.0 |
+  | 0.10 + override | 0 | 0 / 0 | 129 | 14.6 |
+  | 0.15 veh/s | +4,087 [3,419, 4,656] | 64 / 59 | – | 9.0 |
+  | 0.15 + override | 0 | 0 / 0 | 75 | 14.5 |
+  | 0.20 veh/s | +52 [21, 86] | 3 / 0 | – | 12.0 |
+  | No meter | 0 | 0 / 0 | – | 14.6 |
+
+  With override, street cost equals the open sink exactly. The freeway, however, receives the
+  same peak inflow as with no meter. That is the field trade-off (Kan et al.) reproduced in your
+  corridor. (`tradeoff.png`, `paired.csv`, `means.csv`)
+* *A certified street–freeway contract.* For each meter rate, `certificate.png` gives the largest
+  mean demand (±10%, merge capacity 0.45–0.5 veh/s) for which the ramp provably never limits J2:
+
+  | Meter (veh/s) | Certified demand, 10 min | Certified demand, 30 min |
+  |---|---|---|
+  | 0.10 | 0.1150 | 0.0975 |
+  | 0.15 | 0.1600 | 0.1425 |
+  | 0.20 | 0.2025 | 0.1875 |
+
+  Above about 0.232 veh/s (J2's mainline service under the 24 s plan), no demand can fill the
+  ramp. The longer the horizon, the closer the certified demand gets to u/(1+ε). Your heavy regime
+  (0.23) therefore admits no meaningful metering under this signal plan without blocking J2; the
+  moderate regime (0.16) needs u ≥ 0.15 for 10 minutes.
+
+**What this means.** The corridor's controllers assume an unblocked sink, and the ramp's storage
+spec is exactly what guarantees that assumption: an assume–guarantee contract between the street
+and the freeway. The certificate says when the contract holds. When demand exceeds it, the excess
+must wait somewhere: on the ramp (spillback), on A2 and A1 (blocked greens), or on the freeway
+(override). Choosing where is a control and specification question, not a modeling detail.
+
+**Proposed bounded next study (for owner review; nothing here changes the existing scope).**
+
+1. *Signal–meter coordination.* Give J2 (and optionally J1) a ramp-aware rule. For example, when
+   the certified margin shrinks, shift green to B2 so that A2 holds the excess instead of the ramp
+   overflowing. Compare it with override and with a fixed meter on the same paired streams, using
+   three costs: street, ramp and freeway inflow.
+2. *Close the freeway loop.* Feed the ramp release into the `ramp_metering/` freeway model, with
+   its capacity drop, so that metering has a measurable benefit and the system optimum exists.
+3. *Information.* J2's local observation does not include the ramp queue. Repeat §12's matched
+   test: identical J2 input, ramp empty vs nearly full, and check whether the frozen policies
+   (and §14's augmented observations) respond.
+4. *Feedback certificates.* Extend the certificate from fixed plans to the ramp-aware rule by
+   bounding its actions over the state envelope.
+
+Stop after items 1 and 2 on the two-junction corridor. Larger networks and training belong to a
+later review.
+
 ## Sources
 
 * Li & Savla 2023/2025, [arXiv 2308.05265](https://arxiv.org/abs/2308.05265); Li & Savla 2025,

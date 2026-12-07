@@ -55,6 +55,8 @@ python scripts/investigation_figures.py
   metering from temporal-logic specs, with its own deliverables plan (D0–D6).
 * `traffic_cps/certify.py`: certified spillback bounds for fixed signal plans in this repo's CTM
   (`python scripts/certify_fixed_time.py`).
+* `traffic_cps/ramp_corridor.py`: the two-signal corridor feeding a metered freeway on-ramp
+  (`python scripts/ramp_corridor_study.py`).
 
 ## Quick start
 
@@ -106,8 +108,10 @@ Outputs are CSV tables, a PyTorch checkpoint, configuration JSON, and figures un
 - `traffic_cps/arrival_rule.py`: arrival-curve delay-balance switching rule (Dec 2026, INVESTIGATION.md §6)
 - `traffic_cps/figures.py`: figure generation and test-state projections
 - `traffic_cps/certify.py`: certified interval bounds for a fixed signal schedule under demand/saturation uncertainty (Dec 2026)
+- `traffic_cps/ramp_corridor.py`: the two-signal corridor with its mainline exit feeding a metered, finite-storage on-ramp, plus a fixed-plan certificate (Dec 2026)
 - `tests/test_system.py`: CFL, mass conservation, timing, repeatability, DP
 - `tests/test_certify.py`: certificate soundness, monotonicity, agreement with `env.step` and the planner
+- `tests/test_ramp_corridor.py`: equivalence with `Corridor` when the ramp never binds, mass balance, blocking and release, certificate soundness
 - `ramp_metering/`: freeway ramp-metering subproject (own README, tests, deliverables)
 - `run_experiments.py`: end-to-end experiment runner
 - `REPORT.md`: course-style report draft and rigor/limitations

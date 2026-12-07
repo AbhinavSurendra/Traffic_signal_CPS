@@ -1,0 +1,33 @@
+{
+  "horizon_s": 600,
+  "offset_s": 48,
+  "green_s": 24,
+  "storage_veh": 20.0,
+  "merge_capacity_vps": 0.5,
+  "regimes": {
+    "light": 0.08,
+    "moderate": 0.16,
+    "heavy": 0.23
+  },
+  "test_seeds": [
+    6101,
+    6102,
+    6103,
+    6104,
+    6105,
+    6106,
+    6107,
+    6108,
+    6109,
+    6110,
+    6111,
+    6112
+  ],
+  "stream_recipe": "default_rng([seed, regime_index, 20261206])",
+  "override_fraction": 0.8,
+  "certificate_eps": 0.1,
+  "certificate_merge": [
+    0.45,
+    0.5
+  ]
+}

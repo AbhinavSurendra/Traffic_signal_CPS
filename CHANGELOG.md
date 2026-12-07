@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-07 — Street–freeway coupling on branch `savla-followups` (not merged)
+
+- Rebased the Savla follow-ups onto ec0d0a3. Added `traffic_cps/ramp_corridor.py`, in which the corridor's J2 mainline exit feeds a finite-storage metered on-ramp with optional queue override, and `certify_fixed_time` for order-preserving bounds under fixed plans. Added `scripts/ramp_corridor_study.py` and its outputs in `outputs/investigation/ramp_corridor/`: a deterministic spillback benchmark, a paired meter sweep on the §12 test streams, and a certified demand per meter rate.
+- 6 new tests in `tests/test_ramp_corridor.py`; 77 pass locally. No existing module, checkpoint or archived output changed. Results and a bounded proposal are in RESEARCH_DIRECTIONS.md.
+
 ## 2026-12-06 — Verify the physics-guided learning factorial
 
 - Verified frozen checkpoint provenance and repaired the original rate-aware checkpoint adapter for historical metadata. Added phase-encoding, internal-transfer cost, optimizer-update and paired-stream checks.
