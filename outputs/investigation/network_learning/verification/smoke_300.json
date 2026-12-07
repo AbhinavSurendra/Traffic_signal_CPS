@@ -1,0 +1,29 @@
+{
+  "seed": 513,
+  "episodes": 2,
+  "horizon": 300,
+  "test_horizon": 600,
+  "test_cases": 36,
+  "factors": [
+    [
+      "local",
+      "local"
+    ],
+    [
+      "both",
+      "local"
+    ],
+    [
+      "local",
+      "global"
+    ],
+    [
+      "both",
+      "global"
+    ]
+  ],
+  "gamma": 0.995,
+  "fixed_j2_green": 24,
+  "bootstrap_truncation": true,
+  "frozen": {}
+}

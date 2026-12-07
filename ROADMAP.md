@@ -70,7 +70,7 @@ The bounded remote verification is complete. [Investigation §13](INVESTIGATION.
 
 ## Active follow-up — physics-guided observation and reward design (after 5d77574)
 
-Owner requests sharpening the physics-guided extension. The isolated and frozen transfer studies are complete. Do not merely make a larger neural network or launch a broad MARL project. Begin with the new feature/reward module and controlled training harness; full remote verification and numerical training are pending.
+The controlled factorial and physical diagnostics are complete. [Investigation §14](INVESTIGATION.md#14-physics-guided-learning-identify-information-and-objective-separately) records the held-out contrasts, strict reversal pairs, independently optimized comparisons and partial-service checks. The augmented/network condition often moved timing scores in the expected direction and one seed reproduced the partial-service optimum on three archived cases. Its held-out mean cost exceeded the local/local control, and no learned condition recovered the archived supply reversal pairs. The scope and protocol below document this completed experiment. The next milestone is owner review.
 
 **Scientific questions.** (1) Is the original observation limitation quantitatively consequential? §14 now gives observation-aliasing lower bounds from the existing constructed panels. (2) Does exposing downstream service timing/receiving state improve first-action response? (3) Does a global objective improve network decisions independently of new inputs? (4) Does reward-based learning actually recover the physically expected partial-service and downstream-state responses, not merely improve average cost?
 

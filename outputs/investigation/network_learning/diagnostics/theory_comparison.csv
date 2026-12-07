@@ -1,0 +1,10 @@
+panel,predictor,comparator,cases,strict_opposite,tie_mismatches,mae,maximum
+new_phase,queue_gap,network_gap,30,0,0,4.914587255674026e-15,2.1316282072803006e-14
+new_phase,continuous_gap,paired_ctm_gap,30,0,1,1.6528452380952259,2.926785714285714
+new_phase,continuous_gap,network_gap,30,2,1,7.024988095238103,25.392857142857142
+phase,queue_gap,network_gap,126,0,0,1.1479353622870269e-14,4.618527782440651e-14
+phase,continuous_gap,paired_ctm_gap,126,0,2,1.8746485260770862,2.7828571428571465
+phase,continuous_gap,network_gap,126,3,2,9.760000000000007,34.28571428571427
+phase_anchor,queue_gap,network_gap,2,0,0,7.105427357601002e-15,1.4210854715202004e-14
+phase_anchor,continuous_gap,paired_ctm_gap,2,0,0,2.248571428571429,2.782857142857143
+phase_anchor,continuous_gap,network_gap,2,0,0,12.534285714285707,22.28571428571427

@@ -1,0 +1,14 @@
+{
+  "phase": {
+    "states": 126,
+    "groups": 7,
+    "min_strict_errors": 20,
+    "min_mean_regret_veh_s": 0.6920634920634949
+  },
+  "supply": {
+    "states": 12,
+    "groups": 4,
+    "min_strict_errors": 4,
+    "min_mean_regret_veh_s": 2.0
+  }
+}

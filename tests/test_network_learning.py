@@ -53,3 +53,24 @@ def test_local_and_global_cost_use_same_pre_step_state():
     assert c2==pytest.approx(4.65)
     assert step_cost(info,0,"global")==pytest.approx(c1+c2)
     assert step_cost(info,0,"global")==pytest.approx(net.cost)
+
+
+def test_downstream_clock_encodes_all_phases_without_forecast_rates():
+    for phase, offset in enumerate((0, 24, 27, 29, 53, 56)):
+        env = Corridor(rates=(.08, .16, .23), offset=offset + 1)
+        obs = observation(env, mode="both")
+        np.testing.assert_array_equal(obs[:31], env.view(0, observe_rates=False).observation())
+        np.testing.assert_array_equal(obs[35:41], np.eye(6)[phase])
+        assert obs[41] == pytest.approx(1 / env.cfg.green_max)
+
+
+def test_internal_transfer_changes_later_local_cost_without_global_exit():
+    env = Corridor()
+    env.density[A1, -1] = .05
+    before = env.step([0, 0], [0., 0., 0.])
+    after = env.step([0, 0], [0., 0., 0.])
+    transferred = before["flux"][A1, -1] * env.cfg.dt
+    assert transferred > 0
+    assert before["sink"].sum() == after["sink"].sum() == 0
+    assert step_cost(before) == pytest.approx(step_cost(after))
+    assert step_cost(before, objective="local") - step_cost(after, objective="local") == pytest.approx(transferred)

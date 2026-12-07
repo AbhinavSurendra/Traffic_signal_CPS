@@ -3,8 +3,9 @@
 ## Physics-guided learning follow-up
 
 - Independently reaggregated archived phase/supply counterfactuals: original local observations impose minimum 20/126 and 4/12 strict errors respectively, uniformly weighted mean first-action regret lower bounds 0.6921 and 2.0 veh-s. See §14 and scripts/network_aliasing_audit.py.
-- Added traffic_cps/network_learning.py, tests/test_network_learning.py and scripts/network_learning_study.py for causal features and 2x2 reward/observation experiment. No new training, smoke run or remote tests have been performed by this commit.
-- Exact next step: pull, run full tests and aliasing audit, smoke test, then train four variants on three prespecified seeds as described in ROADMAP.md. Verify checkpoint provenance for frozen baselines, evaluate paired scenarios and physical switching/partial-service diagnostics. Stop for review before simultaneous learning or further topology. Preserve all archived results and report.
+- Started from 0ac3bab. Its 51 remote tests and two-episode smoke passed. The smoke with frozen baselines found the historical DQN predates the rate-observation metadata flag. The repaired, hash-verified adapter passed a second smoke that crossed the first optimizer update.
+- Completed all 12 fits, 648 deduplicated paired evaluation rows, and 202 mechanism states. The final 53 remote tests and all 14 historical output hashes passed. Full study results and exact commands are in INVESTIGATION.md §14. Checkpoints, logs, counterfactuals and figures are under outputs/investigation/network_learning/.
+- The augmented/network condition cost 324 vehicle-s more per held-out episode than local/local. Timing scores frequently shifted in the expected direction, but correct reversals were uncommon. One augmented/network seed recovered the optimized partial-service first switch and exits in all three archived cases. All jobs are complete. Next step is owner review of this single-learner experiment, with the historical report and outputs preserved.
 
 ## Network service-window theory verification
 

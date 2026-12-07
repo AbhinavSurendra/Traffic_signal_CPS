@@ -2,7 +2,7 @@
 
 ## Current active task — physics-guided learning after 5d77574
 
-The owner requests further sharpening of the physics-guided extension. See ROADMAP.md's new active follow-up and INVESTIGATION.md §14. The first controlled experiment is a 2x2 observation/reward factorial with only J1 learning and J2 fixed. The new causal feature/reward module, training harness and observation-aliasing audit are committed; no new training or full-suite verification has yet run. Begin with tests and a smoke run on the designated remote machine. Use three prespecified seeds and shared scenarios, compare frozen checkpoints and independent physical predictions, and require actual mechanism diagnostics (phase-only response, receiving-only response, partial-service continuation). Do not train both junctions, expand topology, tune indefinitely or edit the class manuscript in this pass. The older instructions are historical.
+The bounded 2x2 observation/reward factorial with J1 learning and J2 fixed is complete. See ROADMAP.md and INVESTIGATION.md §14 for the remote tests, all three seeds, matched held-out evaluation, phase and supply counterfactuals, partial-service replays, and archived checkpoints. Timing score sensitivity improved under joint augmentation and network reward, but correct action reversals were rare and the local/local control had lower average network cost. The next milestone is owner review. Preserve the class manuscript, original snapshots and existing two-intersection scope.
 
 ## Current active task — free-flow network service-window theory
 

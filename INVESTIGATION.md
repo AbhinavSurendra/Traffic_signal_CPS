@@ -822,3 +822,70 @@ Independent reaggregation of the 126 phase-edge states in §13 gives seven local
 New traffic_cps/network_learning.py retains the original rate-free local features, appends per-outgoing-movement causal features for downstream link presence, entrance receiving fraction, occupied storage fraction, free-flow travel time normalized by clearance, downstream phase one-hot and elapsed clock. All four ablation modes have the same 53 input channels; unavailable fields are zero masked. Sink movements use zero features and no internal-link flag. J1's internal flag is constant in all modes. This mapping is for the existing one-way corridor only. No future signal action or future stochastic arrivals enter observations. Instantaneous receiving supply plus storage does not uniquely specify future receiving capacity, and a downstream phase clock does not determine future adaptive actions. In the first controlled task J2 is fixed-time, so its future schedule can be deduced from the clock and known fixed duration.
 
 Two reward choices use the same pre-step occupancy convention: -dt*N_J1/50 or -dt*N_network/50. The new script scripts/network_learning_study.py implements a bounded 2x2 experiment training J1 only with J2 fixed at 24 s greens; same architecture, legal masks, initialization and training budgets, shared episode scenarios and continuing-task bootstrap. The global reward scale can differ in magnitude; this is a potential learning confound to document. No trained results are claimed for this implementation. Three new tests check feature masks and pre-step cost accounting. The actual suite and smoke run must be performed remotely. See ROADMAP.md for evaluation and physical diagnostics. Preserve original checkpoints and report.
+
+### Verified factorial protocol
+
+Only J1 learns. J2 follows 24 s fixed-time greens throughout training, held-out evaluation and the conditional reference. All twelve learners used the same 53-input, two-layer network, masked Double DQN, 180 episodes of 300 s per seed, and the prespecified seeds 513–515. The scenarios drew IID Poisson arrivals at .08, .16 or .23 veh/s per external source and randomized the downstream offset. The matched held-out set used 36 new 600 s streams with 12 per intensity. Report all three seeds. Factorial differences use the same stream within each seed and compare augmentation at fixed objective, objective at fixed information, and their interaction. Percentile intervals resample matched seeds and streams within demand levels and are descriptive with only three training seeds. The local and network rewards use the same divisor. Changing the objective therefore changes reward magnitude as well as which traffic it counts.
+
+The mechanism panel includes 126 archived timing states, the separate offset 0/18 timing pair, 12 archived supply states, and 38 new dry states. The 30 independent timing states combine two new mass pairs, three front delays and five downstream offsets. The eight independent supply states interchange a 0.135 and 0.015 veh/m cell between the ends of A2 at equal total storage and fixed signal clocks. This changes current entrance supply and the spatial configuration that can influence future service. The original supply panel changes both entrance capacity and stored mass. Neither comparison claims to hold future receiving capacity fixed.
+
+The visited panel is separate. Nine ordinary fixed-time trajectories each contribute two legal A-green states after second 100, selected by maximum and minimum available receiving fraction at distinct times. Their A2 inlets all had full instantaneous supply. Three separate asymmetric overload trajectories (.42/.05/.08 veh/s, J1 local ADB, J2 fixed at offsets 0/17/43) supply the first open legal A-green state and first restricted legal A-green state after second 100 with receiving fraction below .70. These visited states use a constant conditional CTM forecast equal to the scenario's known mean rates. Dry states have zero external arrivals. The 40 s, one-second legal J1 schedule search minimizes undiscounted pre-step network occupancy with J2 fixed and no terminal cost. In free flow we also compare the independently derived continuous two-plan theory and discrete queue optimizer. The network outputs are raw discounted reward-score gaps, so only their ranking and decisions are compared with the CTM gaps. First-action regret uses the optimal CTM continuation for each first action. Forced continuations instead follow the corresponding frozen policy after step zero.
+
+### Held-out performance and factorial contrasts
+
+Each entry is mean network vehicle-seconds in a 600 s episode, giving each demand level equal weight.
+
+| J1 observation / reward | Seed 513 | Seed 514 | Seed 515 | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Local / local | 10,802 | 10,943 | 10,660 | 10,802 |
+| Augmented / local | 11,238 | 11,054 | 10,826 | 11,039 |
+| Local / network | 11,293 | 10,844 | 10,986 | 11,041 |
+| Augmented / network | 11,076 | 10,956 | 11,343 | 11,125 |
+
+The frozen original DQN averaged 12,095, the three frozen rate-free agents 12,038/11,204/11,322, fixed time 11,337, and local ADB 10,376. Augmented/network reduced cost relative to the original frozen DQN by 969 veh-s (8.0%, paired 95% interval −1,250 to −687 veh-s). Corridor-trained local/local improved on the same checkpoint by 1,293 veh-s (10.7%). Augmented/network cost 324 veh-s more than local/local (+3.0%, paired interval −29 to +686), and 750 more than ADB (+7.2%, +490 to +1,025). Each augmented/network seed had higher average cost than its matched local/local seed. Each learning configuration averaged more than fixed time at .23 veh/s. ADB had the lowest mean cost at each tested rate.
+
+| Intervention | Mean change in network veh-s | Descriptive paired 95% interval |
+| --- | ---: | ---: |
+| Add observation at fixed local reward | +237 | −17 to +471 |
+| Add observation at fixed network reward | +84 | −230 to +401 |
+| Change reward at fixed local input | +240 | −99 to +546 |
+| Change reward at fixed augmented input | +86 | −285 to +486 |
+| Observation main effect | +161 | +5 to +324 |
+| Reward main effect | +163 | −105 to +428 |
+| Interaction | −153 | −630 to +278 |
+
+Across all demands, augmented/network averaged 258.91 exits, 22.89 vehicles remaining, 19.91 blocked J1 green seconds and 114.78 J1 clearance seconds. Local/local averaged 259.29 exits, 22.51 remaining, 20.88 blocked and 132.45 clearance seconds. Heavy demand accounts for all blocked green time in augmented/network. The largest stepwise mass residual across all held-out policies was 3.29e−14 vehicles. Detailed per-seed, per-demand and paired comparisons are in the archive. The experiment shows no aggregate cost benefit from these physics-guided inputs or the objective change at this budget. [Paired factorial and mechanism figure](outputs/investigation/network_learning/diagnostics/factorial_comparison.pdf)
+
+### Timing, receiving capacity and partial service
+
+**Timing.** The discrete arrival-queue optimum reproduced all 158 free-flow conditional CTM gaps with maximum difference 4.62e−14 veh-s. Across the 30 new timing states, continuous theory had zero opposite strict actions and one tie difference against its own CTM plans. Against optimized CTM it had two opposite strict actions and one tie difference. The same-plan gap MAE was 1.65 veh-s, and the optimized gap MAE was 7.02 veh-s.
+
+In the 126-state archive there are 241 same-upstream pairs with strictly opposite CTM actions. The augmented/network reward-score gap moved in the physically correct direction on 138, 190 and 209 pairs by seed, compared with 110, 82 and 71 under augmented/local. None of the variants chose both actions correctly on any of those 241 pairs. On the independent timing panel, augmented/network moved in the right direction on 8, 22 and 23 of 25 reversal pairs, and chose both actions correctly on 0, 1 and 2. The frozen and local-input controls gave identical scores within each matched group. For the offset 0/18 anchor, the CTM gap changes from +21.36 to −4.00 veh-s. All three augmented/network scores became more favorable to switching but neither seed 513 nor 514 stopped choosing switch and seed 515 kept in both. These pair counts are descriptive. A state can contribute to multiple pairs.
+
+**Receiving.** None of the learned or frozen agents chose both actions correctly on any of the eight strict supply reversals from §12. Under augmented/network, the reward-score direction was correct on 5/8 for seed 513 and 0/8 for seeds 514 and 515. In the four new equal-storage pairs, entrance receiving fell from full capacity to 13.3%. CTM still kept in both states, with its keep advantage shrinking from 26.68–49.60 to 6.36–8.36 veh-s. Augmented/network ordered these four gap pairs correctly on 4/4, 0/4 and 4/4, but changed the selected action on one, two and two pairs respectively. Some sensitivity therefore produced a wrong switch where CTM still preferred to keep. On the six separately sampled overload states, augmented/network averaged 4.40 veh-s regret per state versus 0.57 for local/local and the original frozen DQN. On the 18 ordinary visited states, corresponding averages were 2.98, 1.13 and 0.04 veh-s. These deliberately small samples use a deterministic conditional forecast and do not estimate stochastic population regret.
+
+**Partial service.** In all three archived strict closing reversals, augmented/network seed 515 both kept initially and switched at the CTM-optimal time (2, 3 and 6 s in the order `phase_1_12`, `phase_2_11`, `phase_4_8`). It transferred 0.56, 0.56 and 1.12 vehicles before its first switch, and exactly those volumes exited J2 in its closing green. Both augmented/network seeds 513 and 514 switched immediately in all three cases, yielding zero mainline exits in the current window. In `phase_2_11` all three local/local policies kept initially but continued one or two seconds too long. That allowed extra internal transfer, gained no additional J2 exits, and cost 4–8 more veh-s before the horizon. On this case seed 515's 40 s replay gave 113.20 veh-s versus 116.32 for its forced switch, and its gamma-discounted network-cost difference was +1.87 veh-s. This validates the actual selected continuation in this example. It does not calibrate the learned Q values. Local/local seed 513 and local/network seed 515 also recovered the correct partial-service continuation in `phase_4_8`, and frozen rate-free seed 514 recovered it in `phase_1_12`. The observed mechanism is neither exclusive to augmentation nor consistently learned across seeds. [Cumulative departure comparison](outputs/investigation/network_learning/diagnostics/partial_service_departures.pdf)
+
+### Verification, reproduction and stopping point
+
+The unmodified `0ac3bab` checkout passed 51 remote tests and the two-episode 300 s smoke. The frozen smoke exposed a missing historical adapter flag in the original DQN. The loader now checks the archived SHA-256 and uses the archived rate-aware adapter for that file, while checking the recorded flags when present. The 360 s two-episode smoke passed with all four original checkpoints and six optimizer updates per learning variant. All **53 tests** passed after adding direct checks for all six phase channels and for the local/global cost difference across a conserved internal transfer. All 14 isolated snapshot hashes matched. Each full fit made **13,326 updates**. Initial weights matched across factors for each seed, every fit changed the weights, training-stream hashes and offsets matched across factors, and recorded rewards equaled the intended pre-step cost totals divided by −50. The original and rate-free checkpoints were verified against the committed manifest, and only J1 learned.
+
+[Archived results](outputs/investigation/network_learning/) include all twelve checkpoints and hashes, training logs, held-out rows, contrast intervals, state and score tables, forced continuation traces, figures, source hashes and test/smoke metadata. Reproduce in the designated remote environment from the repository root with the repository import path active:
+
+```sh
+export PYTHONPATH=".${PYTHONPATH:+:$PYTHONPATH}"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -m pytest -q
+python -m scripts.network_aliasing_audit
+python -m scripts.network_learning_study --output outputs/learning_smoke --seed 513 --episodes 2
+python -m scripts.network_learning_study --output outputs/learning_update_smoke --seed 513 --episodes 2 --horizon 360 \
+  --frozen outputs/final/dqn.pt outputs/investigation/seed_study/ckpt/no_rate_obs_s51[345].pt
+for seed in 513 514 515; do
+  python -m scripts.network_learning_study --output "outputs/factorial/$seed" --seed "$seed" \
+    --frozen outputs/final/dqn.pt outputs/investigation/seed_study/ckpt/no_rate_obs_s51[345].pt
+done
+python scripts/network_learning_diagnostics.py --runs outputs/factorial --output outputs/learning_verified
+python -m scripts.network_learning_report --runs outputs/factorial --diagnostics outputs/learning_verified
+```
+
+The bounded factorial is complete. Physics supplies observable variables that remove the exact aliases, and it explains why a few learned continuations work. Available inputs and network reward alone yielded inconsistent behavioral changes and higher average cost than the local/local control. The result is specific to training from scratch in this fixed-J2 corridor. The experiment does not establish zero-shot benefits, generalization to adaptive J2, or which individual augmented feature caused a response.

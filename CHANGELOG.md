@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 — Verify the physics-guided learning factorial
+
+- Verified frozen checkpoint provenance and repaired the original rate-aware checkpoint adapter for historical metadata. Added phase-encoding, internal-transfer cost, optimizer-update and paired-stream checks.
+- Ran twelve remote fits and 648 paired evaluation rows, compared timing and receiving responses with conditional CTM and independent arrival-queue theory, and audited partial service from actual departure traces. Published the checkpoints and compact results in outputs/investigation/network_learning/.
+- Passed both smoke tests, all 53 tests and all 14 historical snapshot checksum checks. Kept the two-intersection, single-learner scope and archived class report.
+
 ## 2026-12-06: Verify downstream service-window theory
 
 - Reproduced the 69 pilot cases in the full remote checkout and verified three additional fixed-cycle phase offsets in unit tests. Published the closing/reopening panel and vector switching landscapes.

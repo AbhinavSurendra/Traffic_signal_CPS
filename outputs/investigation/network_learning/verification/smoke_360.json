@@ -1,0 +1,63 @@
+{
+  "seed": 513,
+  "episodes": 2,
+  "horizon": 360,
+  "test_horizon": 600,
+  "test_cases": 36,
+  "factors": [
+    [
+      "local",
+      "local"
+    ],
+    [
+      "both",
+      "local"
+    ],
+    [
+      "local",
+      "global"
+    ],
+    [
+      "both",
+      "global"
+    ]
+  ],
+  "gamma": 0.995,
+  "fixed_j2_green": 24,
+  "bootstrap_truncation": true,
+  "trained": {
+    "local_local": {
+      "initial_weights_sha256": "a655a6063a81de0a7d7da1c304e23fb98ce068178381bdc30f7fd0fa62182b60",
+      "final_weights_sha256": "48dcc066f4eab73ce3e659e273ff04430601e0b55ea7efdc80f15795a6483a4d",
+      "updates": 6,
+      "file_sha256": "6e2f73209b852534f01e8f1d002a96a11dabefa9288b607a94369804a8593f35"
+    },
+    "both_local": {
+      "initial_weights_sha256": "a655a6063a81de0a7d7da1c304e23fb98ce068178381bdc30f7fd0fa62182b60",
+      "final_weights_sha256": "246c039af2a972df1f392f4b5c892e3e74462dd2b8b653e29c669ac13b91d337",
+      "updates": 6,
+      "file_sha256": "aa6ce34098262cb2af44635583e2f09f2ad58f01e21fc50ce3c75a285ca430d1"
+    },
+    "local_global": {
+      "initial_weights_sha256": "a655a6063a81de0a7d7da1c304e23fb98ce068178381bdc30f7fd0fa62182b60",
+      "final_weights_sha256": "77d41aece6c37166c8757aede670848b48e26f0e8755c9b82854450239848331",
+      "updates": 6,
+      "file_sha256": "90eff3d08a470917a60d3612df64fc205a5c00fdc91db271087baa3006ec252a"
+    },
+    "both_global": {
+      "initial_weights_sha256": "a655a6063a81de0a7d7da1c304e23fb98ce068178381bdc30f7fd0fa62182b60",
+      "final_weights_sha256": "86beefb1fdf9dc0676c7ac40fedb11ffb4d9c826e19474dad0aeba30b0c97a80",
+      "updates": 6,
+      "file_sha256": "47e0197d32c5df4a8097fec3904c13288059c474d58ca834bc0b0fd02e91d3d3"
+    }
+  },
+  "python": "3.8.10",
+  "numpy": "1.24.4",
+  "torch": "2.4.1+cpu",
+  "frozen": {
+    "outputs/final/dqn.pt": "ae3349f29a6552367791da3bdb68a5bc1626a7a159637ad6853b160f0ad280b0",
+    "outputs/investigation/seed_study/ckpt/no_rate_obs_s513.pt": "20afb328e95caa11874d9175b47cebce5e1bb41829c46c49015304cc904feb1f",
+    "outputs/investigation/seed_study/ckpt/no_rate_obs_s514.pt": "4ca15eb8c3e770c25736ff38dd3e45b19e8243d556f0dbc2f661c3f2d69808ac",
+    "outputs/investigation/seed_study/ckpt/no_rate_obs_s515.pt": "bda93da08383fab9acd8aaf2ce612a59d7ad8cb847325ae79f2e38097f96494a"
+  }
+}
