@@ -1,5 +1,9 @@
 # Instructions for the local coding/research agent
 
+## Current active task — physics-guided learning after 5d77574
+
+The owner requests further sharpening of the physics-guided extension. See ROADMAP.md's new active follow-up and INVESTIGATION.md §14. The first controlled experiment is a 2x2 observation/reward factorial with only J1 learning and J2 fixed. The new causal feature/reward module, training harness and observation-aliasing audit are committed; no new training or full-suite verification has yet run. Begin with tests and a smoke run on the designated remote machine. Use three prespecified seeds and shared scenarios, compare frozen checkpoints and independent physical predictions, and require actual mechanism diagnostics (phase-only response, receiving-only response, partial-service continuation). Do not train both junctions, expand topology, tune indefinitely or edit the class manuscript in this pass. The older instructions are historical.
+
 ## Current active task — free-flow network service-window theory
 
 The bounded service-window extension and remote verification are complete. INVESTIGATION.md §13 records the 69 reproduced pilot cases, phase-edge panel, independent schedule audit, frozen-policy phase checks and figures. The discrete free-flow reduction matches conditional CTM on the tested panel; the continuous two-plan comparison misses three strict preferences near closing. Further congestion models, training and larger geometries await owner review. Preserve the class manuscript and archived snapshots.

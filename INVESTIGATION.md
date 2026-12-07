@@ -808,3 +808,17 @@ python -m scripts.network_theory_audit --pilot-run outputs/network_theory_remote
 ```
 
 This completes the bounded two-intersection service-window verification. It leaves the archived class manuscript and existing trained networks intact.
+
+## 14. Physics-guided learning: identify information and objective separately
+
+### Quantified information limitation (archived data reanalysis)
+
+For a set G of states with exactly the same original local observation and the same legal actions, a deterministic memoryless policy must select the same action. Write Delta_i = J_switch - J_keep from the conditional network CTM reference. Under uniform weighting of the sampled states, the minimum achievable mean first-action regret of any such policy is sum_G min(sum_i max(0,-Delta_i), sum_i max(0,Delta_i))/N. The minimum number of strictly wrong actions is sum_G min(n_positive,n_negative), treating ties as either action. The regret-minimizing and error-minimizing policies need not be the same. These are lower bounds relative to the stated deterministic conditional optimizer, not bounds on stochastic closed-loop performance.
+
+Independent reaggregation of the 126 phase-edge states in §13 gives seven local observation groups, 20 unavoidable strictly wrong actions and 0.69206349 vehicle-s mean regret (uniform weights). The 12 receiving-supply states from §12 give four groups, four unavoidable strictly wrong actions and 2.0 vehicle-s mean regret. The phase observations were checked in §13. The supply groups use the exact saved feature vectors. The selection is constructed, not representative of ordinary operation. Reproduce with python -m scripts.network_aliasing_audit. This establishes why improving training on the same observations alone cannot eliminate every error.
+
+### Initial implementation (not yet trained or remotely verified)
+
+New traffic_cps/network_learning.py retains the original rate-free local features, appends per-outgoing-movement causal features for downstream link presence, entrance receiving fraction, occupied storage fraction, free-flow travel time normalized by clearance, downstream phase one-hot and elapsed clock. All four ablation modes have the same 53 input channels; unavailable fields are zero masked. Sink movements use zero features and no internal-link flag. J1's internal flag is constant in all modes. This mapping is for the existing one-way corridor only. No future signal action or future stochastic arrivals enter observations. Instantaneous receiving supply plus storage does not uniquely specify future receiving capacity, and a downstream phase clock does not determine future adaptive actions. In the first controlled task J2 is fixed-time, so its future schedule can be deduced from the clock and known fixed duration.
+
+Two reward choices use the same pre-step occupancy convention: -dt*N_J1/50 or -dt*N_network/50. The new script scripts/network_learning_study.py implements a bounded 2x2 experiment training J1 only with J2 fixed at 24 s greens; same architecture, legal masks, initialization and training budgets, shared episode scenarios and continuing-task bootstrap. The global reward scale can differ in magnitude; this is a potential learning confound to document. No trained results are claimed for this implementation. Three new tests check feature masks and pre-step cost accounting. The actual suite and smoke run must be performed remotely. See ROADMAP.md for evaluation and physical diagnostics. Preserve original checkpoints and report.

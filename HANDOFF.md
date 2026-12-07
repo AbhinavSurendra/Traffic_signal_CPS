@@ -1,5 +1,11 @@
 # Traffic Signal CPS handoff
 
+## Physics-guided learning follow-up
+
+- Independently reaggregated archived phase/supply counterfactuals: original local observations impose minimum 20/126 and 4/12 strict errors respectively, uniformly weighted mean first-action regret lower bounds 0.6921 and 2.0 veh-s. See §14 and scripts/network_aliasing_audit.py.
+- Added traffic_cps/network_learning.py, tests/test_network_learning.py and scripts/network_learning_study.py for causal features and 2x2 reward/observation experiment. No new training, smoke run or remote tests have been performed by this commit.
+- Exact next step: pull, run full tests and aliasing audit, smoke test, then train four variants on three prespecified seeds as described in ROADMAP.md. Verify checkpoint provenance for frozen baselines, evaluate paired scenarios and physical switching/partial-service diagnostics. Stop for review before simultaneous learning or further topology. Preserve all archived results and report.
+
 ## Network service-window theory verification
 
 - Follow-up on main, based on 93e1d3d. Reproduced all 69 pilot cases on the designated Linux machine. The final 48-test suite and all isolated snapshot checksum checks passed. The audit compares the shared fields of the compact pilot export to the complete remote output.

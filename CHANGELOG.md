@@ -131,3 +131,5 @@ Documentation:
 * README.md and AGENTS.md point to the follow-up.
 
 - Implemented free-flow two-junction service-window theory, clock-aligned delay model and 69-case stand-alone pilot; four new local unit tests pass. Full checkout/remote verification remains pending. See INVESTIGATION.md §13.
+
+- Added physics-guided observation/reward factorial harness and archived-state aliasing lower bounds (§14); remote tests and training pending.
