@@ -48,7 +48,7 @@ python scripts/dqn_vs_planner.py     # seed-averaged DQN vs the exact planner
 python scripts/investigation_figures.py
 ```
 
-**Follow-ups to Prof. Savla's work (Dec 2026, branch `savla-followups`):**
+**Follow-ups to Prof. Savla's work (Dec 2026, branch `freeway-ramp-metering`):**
 [`RESEARCH_DIRECTIONS.md`](RESEARCH_DIRECTIONS.md) records the scoping. Two pieces of code come with it:
 
 * [`ramp_metering/`](ramp_metering/): a self-contained subproject on spillback-safe adaptive ramp

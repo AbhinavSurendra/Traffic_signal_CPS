@@ -1,8 +1,8 @@
 # Traffic Signal CPS handoff
 
-## Street–freeway coupling: corridor exit as a metered on-ramp (branch `savla-followups`, 2026-12-07)
+## Street–freeway coupling: corridor exit as a metered on-ramp (branch `freeway-ramp-metering`, 2026-12-07)
 
-- **Branch and base.** `savla-followups`, rebased on `main` at ec0d0a3. It is not merged; nothing on `main` changed. Start a new session by reading [RESEARCH_DIRECTIONS.md](RESEARCH_DIRECTIONS.md) (scoping with Prof. Savla, the recommended ramp-metering problem, and the §"Ramp metering at the corridor exit" results).
+- **Branch and base.** `freeway-ramp-metering`, rebased on `main` at ec0d0a3. It is not merged; nothing on `main` changed. Start a new session by reading [RESEARCH_DIRECTIONS.md](RESEARCH_DIRECTIONS.md) (scoping with Prof. Savla, the recommended ramp-metering problem, and the §"Ramp metering at the corridor exit" results).
 - **Added (new files only, besides doc pointers).** The `ramp_metering/` freeway subproject, `traffic_cps/certify.py` (certified spillback bounds for fixed plans), `traffic_cps/ramp_corridor.py` (J2's mainline exit feeds a finite-storage metered ramp), `scripts/ramp_corridor_study.py`, and tests `test_certify.py` (4) and `test_ramp_corridor.py` (6). `Corridor`, `core.py` and all archived outputs are untouched.
 - **Verified.** 77 tests pass locally: the 53 on `main`, plus 4 certify, 14 `ramp_metering`, and 6 ramp-corridor tests. The ramp-corridor model reproduces `Corridor` exactly when the ramp never binds. These runs used a local CPU, not the designated remote machine; rerun there before citing.
 - **Results.** In `outputs/investigation/ramp_corridor/`, a full ramp blocks J2 at once and J1 about 55 s later (heavy, meter 0.15 veh/s). Queue override keeps street cost identical to an open sink but restores the unmetered freeway peak inflow. Certified demand per meter rate shows the heavy regime cannot be metered below about 0.232 veh/s without blocking J2 under the 24 s plan.

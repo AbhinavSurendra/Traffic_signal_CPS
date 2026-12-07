@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-07 — Street–freeway coupling on branch `savla-followups` (not merged)
+## 2026-12-07 — Street–freeway coupling on branch `freeway-ramp-metering` (not merged)
 
 - Rebased the Savla follow-ups onto ec0d0a3. Added `traffic_cps/ramp_corridor.py`, in which the corridor's J2 mainline exit feeds a finite-storage metered on-ramp with optional queue override, and `certify_fixed_time` for order-preserving bounds under fixed plans. Added `scripts/ramp_corridor_study.py` and its outputs in `outputs/investigation/ramp_corridor/`: a deterministic spillback benchmark, a paired meter sweep on the §12 test streams, and a certified demand per meter rate.
 - 6 new tests in `tests/test_ramp_corridor.py`; 77 pass locally. No existing module, checkpoint or archived output changed. Results and a bounded proposal are in RESEARCH_DIRECTIONS.md.
@@ -86,7 +86,7 @@ New code:
 * `tests/test_arrival_rule.py`: 15 tests.
 * Results: `INVESTIGATION.md` §6–8, `outputs/investigation/{arrival_rule,regime,distill}/`.
 
-## 2026-12-02: follow-ups to Prof. Savla's work (branch `savla-followups`)
+## 2026-12-02: follow-ups to Prof. Savla's work (branch `freeway-ramp-metering`)
 
 `outputs/final/` and `outputs/investigation/` are unchanged. No existing module changes; default
 behaviour is unchanged.
