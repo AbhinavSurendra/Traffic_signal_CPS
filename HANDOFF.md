@@ -1,10 +1,10 @@
 # Traffic Signal CPS handoff
 
-## Network service-window theory pilot
+## Network service-window theory verification
 
-- Implemented traffic_cps/network_theory.py, scripts/network_theory_study.py and tests/test_network_theory.py. Four new unit tests passed in the local sandbox. The 57-case primary and 12-case longer-horizon pilots used a stand-alone fixture of the relevant 87cd7e3 functions; full checkout/remote tests have not run.
-- Continuous rule matched all tested action signs; discrete delay model matched conditional CTM gaps to numerical precision. Same-plan and optimal-continuation comparisons are separately documented. See §13 and outputs/investigation/network_theory/.
-- Exact next action: pull, run full pytest and python -m scripts.network_theory_study --output outputs/network_theory_remote on designated remote; compare pilot, replay selected schedules with real Corridor, verify frozen observation/action equality on J2-phase-only pairs, and add phase/arrival landscape. Stop after a bounded independent boundary check. No retraining or larger topology.
+- Follow-up on main, based on 93e1d3d. Reproduced all 69 pilot cases on the designated Linux machine. The final 48-test suite and all isolated snapshot checksum checks passed. The audit compares the shared fields of the compact pilot export to the complete remote output.
+- The 126-state panel adds 120 states and six anchors. Discrete optimal gaps match CTM to floating-point precision. Three closing cases expose a limitation of two complete-service plans; actual-automaton enumeration and cumulative exits establish the mechanism. Frozen outputs remain identical when only J2 phase changes.
+- See INVESTIGATION.md §13 and outputs/investigation/network_theory/remote_verification/ for the exact commands, archived schedules, checkpoint hashes and common-axis figures. No runs remain active. The next action is owner review of the bounded two-junction extension. No retraining or topology expansion occurred.
 
 ## Two-intersection zero-shot extension — 2026-12-06
 

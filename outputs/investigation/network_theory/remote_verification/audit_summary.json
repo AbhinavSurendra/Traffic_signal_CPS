@@ -1,0 +1,125 @@
+{
+  "pilot": {
+    "rows": 69,
+    "archived_age_zero": 6,
+    "max_pilot_delta_difference": 4.2857145388097706e-08
+  },
+  "boundary": {
+    "Closing": {
+      "continuous_same_plans": {
+        "n": 63,
+        "mae": 2.035011337868455,
+        "max_error": 2.7828571428571465,
+        "agreement": 63,
+        "reference_switch": 43
+      },
+      "queue_same_plans": {
+        "n": 63,
+        "mae": 4.0602442043434294e-15,
+        "max_error": 2.842170943040401e-14,
+        "agreement": 63,
+        "reference_switch": 43
+      },
+      "queue_optimal": {
+        "n": 63,
+        "mae": 1.172959436810324e-14,
+        "max_error": 2.842170943040401e-14,
+        "agreement": 63,
+        "reference_switch": 40
+      },
+      "continuous_vs_optimal": {
+        "n": 63,
+        "mae": 16.684625850340147,
+        "max_error": 34.28571428571427,
+        "agreement": 60,
+        "reference_switch": 40
+      },
+      "local_queue_optimal": {
+        "n": 63,
+        "mae": 1.2180732613030288e-14,
+        "max_error": 2.1316282072803006e-14,
+        "agreement": 63,
+        "reference_switch": 27
+      },
+      "cases_with_blocked_candidates": 0,
+      "cases_with_blocked_optima": 0,
+      "three_way_agreement": 60,
+      "opposite_nonzero": 3,
+      "tie_mismatches": 0
+    },
+    "Reopening": {
+      "continuous_same_plans": {
+        "n": 63,
+        "mae": 1.7142857142857193,
+        "max_error": 1.7142857142857295,
+        "agreement": 63,
+        "reference_switch": 31
+      },
+      "queue_same_plans": {
+        "n": 63,
+        "mae": 5.86479718405162e-15,
+        "max_error": 4.263256414560601e-14,
+        "agreement": 63,
+        "reference_switch": 31
+      },
+      "queue_optimal": {
+        "n": 63,
+        "mae": 1.0376179633322097e-14,
+        "max_error": 4.263256414560601e-14,
+        "agreement": 63,
+        "reference_switch": 31
+      },
+      "continuous_vs_optimal": {
+        "n": 63,
+        "mae": 2.8353741496598572,
+        "max_error": 10.28571428571427,
+        "agreement": 63,
+        "reference_switch": 31
+      },
+      "local_queue_optimal": {
+        "n": 63,
+        "mae": 1.2180732613030288e-14,
+        "max_error": 2.1316282072803006e-14,
+        "agreement": 63,
+        "reference_switch": 27
+      },
+      "cases_with_blocked_candidates": 0,
+      "cases_with_blocked_optima": 0,
+      "three_way_agreement": 61,
+      "opposite_nonzero": 0,
+      "tie_mismatches": 2
+    }
+  },
+  "checkpoints": {
+    "dqn": {
+      "path": "outputs/final/dqn.pt",
+      "kind": "reward",
+      "sha256": "ae3349f29a6552367791da3bdb68a5bc1626a7a159637ad6853b160f0ad280b0"
+    },
+    "rate_free_513": {
+      "path": "outputs/investigation/seed_study/ckpt/no_rate_obs_s513.pt",
+      "kind": "rate_free",
+      "sha256": "20afb328e95caa11874d9175b47cebce5e1bb41829c46c49015304cc904feb1f"
+    },
+    "rate_free_514": {
+      "path": "outputs/investigation/seed_study/ckpt/no_rate_obs_s514.pt",
+      "kind": "rate_free",
+      "sha256": "4ca15eb8c3e770c25736ff38dd3e45b19e8243d556f0dbc2f661c3f2d69808ac"
+    },
+    "rate_free_515": {
+      "path": "outputs/investigation/seed_study/ckpt/no_rate_obs_s515.pt",
+      "kind": "rate_free",
+      "sha256": "bda93da08383fab9acd8aaf2ce612a59d7ad8cb847325ae79f2e38097f96494a"
+    }
+  },
+  "horizon_s": 40,
+  "python": "3.8.10",
+  "numpy": "1.24.4",
+  "torch": "2.4.1+cpu",
+  "source_sha256": {
+    "scripts/network_theory_audit.py": "bf89a1bada09ede62f70b018291d2e25bf78788f2d7317b5c4c49c384d1600f8",
+    "scripts/network_theory_study.py": "cc9251fadc89a902e83954ef094f0b0686a189a69f7522e0e31131ac5b1232b6",
+    "traffic_cps/network.py": "c8ba99dfa25cb04d2cb1172a34d1bb8a25f9e654d24603966b9907c1366a2130",
+    "traffic_cps/network_theory.py": "d09d6f9d9345496313633654d26839a7fd6aeb0003e6681245fc803a9a927147"
+  }
+}

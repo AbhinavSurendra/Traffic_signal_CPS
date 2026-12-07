@@ -2,7 +2,7 @@
 
 ## Current active task — free-flow network service-window theory
 
-The owner requested implementation of the two-intersection analytical extension after 87cd7e3. The new module, validation script, four tests and 69-case local pilot are documented in INVESTIGATION.md §13 and ROADMAP.md. The remaining task is remote integration verification of this bounded extension: run the full test suite and study script, compare compact pilot data, audit representative schedules and frozen-policy phase-pair invariance, make the explanatory plot, then report. Do not restart prior simulations, train a new network, modify the class manuscript or add more intersections. The local pilot used the inspected CTM/schedule functions in a stand-alone fixture, not a complete checkout.
+The bounded service-window extension and remote verification are complete. INVESTIGATION.md §13 records the 69 reproduced pilot cases, phase-edge panel, independent schedule audit, frozen-policy phase checks and figures. The discrete free-flow reduction matches conditional CTM on the tested panel; the continuous two-plan comparison misses three strict preferences near closing. Further congestion models, training and larger geometries await owner review. Preserve the class manuscript and archived snapshots.
 
 ## Active extension — frozen-policy transfer to connected intersections (2026-12-06)
 

@@ -775,3 +775,36 @@ python -m scripts.network_theory_study --output outputs/network_theory_remote
 ```
 
 Compare generated full-precision cases and summaries against the compact pilot, replay representative schedules through the real Corridor automata, and add an accessible phase/arrival-delay landscape. Preserve older results and the class manuscript. A bounded independent panel near the downstream green closing boundary and on both sides of the next-green reopening can probe failure of the continuous two-plan approximation. Do not retrain or extend topology merely to improve agreement.
+
+### Remote verification and independent phase-boundary check
+
+The remote run used the complete repository tree at `93e1d3d` with Python 3.8.10, NumPy 1.24.4 and PyTorch 2.4.1 CPU. All **45 tests** at that commit passed. All 69 numerical configurations reproduced the archived pilot to its export precision, with largest difference \(4.29\times10^{-8}\) vehicle-s across the saved gap columns. The six age-zero conditional gaps also matched the separate §12 archive to \(10^{-9}\) vehicle-s. Three further tests cover fixed-cycle offsets during clearance and the opposing green. The full updated suite passed **48 tests**, and all 14 isolated snapshot checksums matched. The original pilot rows were reproduced byte-for-byte after the offset extension.
+
+We tested J2 offsets 7–15 s around closing and 41–49 s around reopening, each crossed with seven J1 platoon-front delays (0–6 s), holding \(a=2\), \(b=4\), J1 green age 12 s, dry demand, 150 m links and a 40 s horizon fixed. Six of the 126 states overlap the archived age-12 row and serve as anchors. The other 120 are new. The clock now expresses J2's known phase as an offset from the start of its 58 s cycle, so the reopening panel can start during a side green or clearance. The continuous service-window construction uses those known windows independently. The CTM still enumerates all 968 legal J1 schedules while J2 follows its prescribed fixed-time schedule. There were zero receiving-blocked candidates. The dotted lines in the [switching landscapes](outputs/investigation/network_theory/remote_verification/boundary_landscapes.pdf) mark where the earliest possible arrival \(\tau+10\) meets the respective window edge. Solid lines interpolate the sampled zero-gap contours.
+
+| Comparison | Closing, 63 states | Reopening, 63 states |
+| --- | ---: | ---: |
+| Continuous vs CTM with the same two plans, keep on ties | 63/63 | 63/63 |
+| Continuous vs optimized CTM, keep on ties | 60/63 | 63/63 |
+| Continuous vs optimized CTM, keep/switch/tie separate | 60/63 | 61/63 |
+| Continuous gap MAE vs the same CTM plans [vehicle-s] | 2.04 | 1.71 |
+| Continuous gap MAE vs optimized CTM [vehicle-s] | 16.68 | 2.84 |
+| Discrete optimized gap, maximum absolute error vs CTM [vehicle-s] | \(2.84\times10^{-14}\) | \(4.27\times10^{-14}\) |
+
+The exact discrete agreement is for this dry, initially empty-A2, unblocked reference problem on the same clock, with the same continuation set and pre-step occupancy objective. It does not extend to receiving constraints or general congestion. The continuous gap captures the relative delay of its two complete-service plans. Optimizing future switches can change the gap or its sign, even when the continuous prediction correctly ranks the same two CTM plans. Two reopening cases distinguish a CTM tie from a strict continuous keep preference. There were no opposite strict preferences on reopening.
+
+**Independent minimizers and departure histories.** Seven cases used a separate enumeration that branches on the real J1 automaton's legal-action mask at every step and replays all schedules with the actual `Corridor.step`. Each case yielded 834 keep-first and 134 switch-first schedules, with 6,776 replays in total. Both branch minima, their actual switch times and the two complete-service schedules are recorded. Computing the pre-step gap from cumulative exits reproduced the optimized CTM gaps to \(10^{-9}\) vehicle-s. At \(\tau=3\) the first mainline packet arrives at step 13. With J2 offset 10 the current green serves 0.56 vehicles at that step; at offsets 11 and 12 it has already closed. At offsets 44–46, J2 reopens at steps 14, 13 and 12. The keep-first pulse exits first at 14, 13 and 13, and the CTM gap changes from a tie to +2.00 vehicle-s.
+
+All three opposite strict closing preferences occur with the leading edge due one or two seconds before J2 closes. For example, at \(\tau=2\), J2 offset 11, the continuous theory predicts **−6.89** vehicle-s, and the same two clock-aligned CTM plans give **−8.88**, both favoring an immediate switch. The independent optimized CTM gives **+3.12** vehicle-s and keeps for three seconds before switching. The first 0.56 vehicles exit J2 at step 12, just before closure at 13. Both keep continuations obtain those same mainline exits within the horizon. The shorter keep plan discharges B1 at step 8 instead of 11, saving exactly 12 vehicle-s for the four side-road vehicles. This is a missed partial-service continuation in the two-plan approximation. The departure records establish the mechanism directly.
+
+**Frozen phase-only probe.** Across both grids and the age-0/18 diagnostic pair, we held each delay's full J1 input, causal-rate history and legal-action mask fixed while changing only the J2 clock. For the original DQN and three manifest-verified rate-free checkpoints, the 31 input floats and both reward outputs were identical within each delay/checkpoint group. All actions were unchanged in all 512 evaluations. At \(\tau=3\), the optimized CTM gap moves from **+21.36** at offset 0 to **−4.00** at offset 18, while the original DQN returns approximately \((0.00738,-2.56518)\) for keep and switch and chooses keep in both. Rate-free seed 513 always switches on that pair, while seeds 514 and 515 keep. This is aliasing of downstream timing in the available input, with no change in receiving constraints or trained weights.
+
+[Remote verification artifacts](outputs/investigation/network_theory/remote_verification/) contain full-precision pilot reproduction, boundary cases, independently minimizing schedules and trajectories, checkpoint hashes, frozen outputs, figure and test log. Reproduce on the designated remote environment:
+
+```sh
+python -m pytest -q
+python -m scripts.network_theory_study --output outputs/network_theory_remote
+python -m scripts.network_theory_audit --pilot-run outputs/network_theory_remote --output outputs/service_boundary_audit
+```
+
+This completes the bounded two-intersection service-window verification. It leaves the archived class manuscript and existing trained networks intact.

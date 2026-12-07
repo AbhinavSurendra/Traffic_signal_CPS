@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06: Verify downstream service-window theory
+
+- Reproduced the 69 pilot cases in the full remote checkout and verified three additional fixed-cycle phase offsets in unit tests. Published the closing/reopening panel and vector switching landscapes.
+- Independently advanced both real signal automata and audited cumulative exits on seven representative states. Identified three closing-window reversals caused by the complete-service restriction in the two-plan rule.
+- Verified phase-only invariance of the original and three rate-free frozen policies. All 48 remote tests passed and the historical snapshot checksums matched.
+
 ## 2026-12-06: Two-intersection zero-shot transfer
 
 - Added a conservative two-junction corridor, shared Godunov sending and receiving functions, and original-network observation adapters. Verified isolated parity, simultaneous transfer, blockage and release, action legality, and network mass balance on the remote machine.

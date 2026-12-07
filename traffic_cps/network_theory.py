@@ -9,11 +9,20 @@ def green_windows(age, green=24, clearance=5, end=200):
     """Mainline green windows with J2 initially A-green, fixed equal greens."""
     if not 0 <= age < green:
         raise ValueError("J2 must initially be in its fixed mainline green")
-    windows = [(0., float(green-age))]
-    t = 2*(green+clearance)-age
+    return fixed_green_windows(age, green, clearance, end)
+
+
+def fixed_green_windows(offset, green=24, clearance=5, end=200):
+    """Mainline green windows for a phase offset from the start of a fixed cycle."""
+    cycle = 2 * (green + clearance)
+    if not 0 <= offset < cycle:
+        raise ValueError("offset must lie within a complete fixed cycle")
+    windows = []
+    t = -float(offset)
     while t < end:
-        windows.append((float(t), float(t+green)))
-        t += 2*(green+clearance)
+        if t + green > 0:
+            windows.append((max(0., t), t + green))
+        t += cycle
     return windows
 
 
@@ -37,11 +46,13 @@ def exit_moment(mass, arrival, mu, windows, horizon):
 
 
 def two_plan_gap(a, b, tau, travel, downstream_age, horizon=40., *,
-                 mu=.56, clearance=5., gmin=8., gmax=40., age=12., green=24.):
+                 mu=.56, clearance=5., gmin=8., gmax=40., age=12., green=24.,
+                 downstream_offset=None):
     """Continuous idealized switch-minus-keep cost with horizon clipping.
 
     Assumes dry traffic, initially empty A2/B2, no receiving constraint, J1
     initially mainline green and legal complete-service plans. J2 fixed timing.
+    Supply downstream_offset for a J2 phase outside the initial mainline green.
     Returns local and global gap plus mainline/side contributions.
     """
     if min(a,b,mu) <= 0 or min(tau,travel) < 0 or not gmin <= age < gmax:
@@ -51,7 +62,10 @@ def two_plan_gap(a, b, tau, travel, downstream_age, horizon=40., *,
         raise ValueError("complete-service plans violate max green")
     u_k, u_s = tau, max(tau,2*clearance+g_b)
     v_k, v_s = tau+a/mu+clearance, clearance
-    windows = green_windows(downstream_age,green,clearance,horizon)
+    if downstream_offset is None:
+        windows = green_windows(downstream_age, green, clearance, horizon)
+    else:
+        windows = fixed_green_windows(downstream_offset, green, clearance, horizon)
     main = exit_moment(a,u_s+travel,mu,windows,horizon)-exit_moment(a,u_k+travel,mu,windows,horizon)
     unrestricted = [(0.,horizon)]
     side = exit_moment(b,v_s,mu,unrestricted,horizon)-exit_moment(b,v_k,mu,unrestricted,horizon)

@@ -7,7 +7,7 @@ import numpy as np
 from traffic_cps.core import TrafficConfig
 from traffic_cps.planner import _patterns
 from traffic_cps.network import corridor_flux
-from traffic_cps.network_theory import green_windows, two_plan_gap, queue_costs
+from traffic_cps.network_theory import two_plan_gap, queue_costs
 
 
 def block(cfg, end, mass, density):
@@ -69,7 +69,7 @@ def run_case(a,b,tau,downstream_age,h=40,grid=1):
     p2=s2[:2]
     pc,pl,pblocked=ctm_costs(cfg,rho,p,p2)
     pq,_=queue_costs(arrivals,b,p,p2,10,cfg.saturation_rate)
-    theory=two_plan_gap(a,b,tau,10,downstream_age,h)
+    theory=two_plan_gap(a,b,tau,10,downstream_age,h,downstream_offset=downstream_age)
     return dict(a=a,b=b,tau=tau,downstream_age=downstream_age,horizon=h,grid_s=grid,schedules=len(s1),
                 continuous_gap=theory['gap'],continuous_local=theory['local'],mainline=theory['mainline'],side=theory['side'],
                 paired_ctm_gap=float(pc[1]-pc[0]),paired_queue_gap=float(pq[1]-pq[0]),

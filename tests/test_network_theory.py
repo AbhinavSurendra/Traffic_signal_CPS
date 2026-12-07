@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from traffic_cps.network_theory import green_windows,exit_moment,two_plan_gap,queue_costs
+from traffic_cps.network_theory import fixed_green_windows
 
 
 def test_service_windows_and_clipping():
@@ -33,3 +34,8 @@ def test_downstream_age_reverses_same_local_state():
     late=two_plan_gap(2,4,3,10,18,65)
     assert early['gap']>0 and late['gap']<0
     assert early['local']==pytest.approx(late['local'])
+
+
+@pytest.mark.parametrize("offset, opening", [(24, 34), (48, 10), (57, 1)])
+def test_service_windows_after_current_green(offset, opening):
+    assert fixed_green_windows(offset, end=40)[0] == (opening, opening + 24)
