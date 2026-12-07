@@ -123,3 +123,5 @@ Documentation:
 * REPORT.md has a follow-up note under its status line; its body is unchanged.
 * REPORT.pdf has not been regenerated and still matches the original report text.
 * README.md and AGENTS.md point to the follow-up.
+
+- Implemented free-flow two-junction service-window theory, clock-aligned delay model and 69-case stand-alone pilot; four new local unit tests pass. Full checkout/remote verification remains pending. See INVESTIGATION.md §13.

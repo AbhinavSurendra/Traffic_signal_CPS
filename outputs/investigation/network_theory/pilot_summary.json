@@ -1,0 +1,54 @@
+{
+  "provenance": "Executed locally in a stand-alone Python fixture reproducing the relevant TrafficConfig defaults, corridor_flux and _patterns from 87cd7e3. New module tests: 4 passed. Full checkout/remote tests pending. CSV is a compact 9-significant-digit export; script regenerates full data.",
+  "primary": {
+    "n": 57,
+    "reference_switch": 36,
+    "continuous_same_plans": {
+      "agreement": 57,
+      "mae": 2.1295989974937335,
+      "max_error": 4.778571428571496
+    },
+    "continuous_vs_optimal": {
+      "agreement": 57,
+      "mae": 14.038270676691726,
+      "max_error": 41.78571428571428
+    },
+    "queue_same_plans": {
+      "agreement": 57,
+      "mae": 1.1343752448099846e-14,
+      "max_error": 8.526512829121202e-14
+    },
+    "queue_optimal": {
+      "agreement": 57,
+      "mae": 1.3587571613658056e-14,
+      "max_error": 5.684341886080802e-14
+    },
+    "local_vs_network_disagreements": 29,
+    "blocked_cases": 0
+  },
+  "longer_horizon": {
+    "n": 12,
+    "reference_switch": 8,
+    "continuous_same_plans": {
+      "agreement": 12,
+      "mae": 1.7142857142856975,
+      "max_error": 1.7142857142857295
+    },
+    "continuous_vs_optimal": {
+      "agreement": 12,
+      "mae": 14.476190476190487,
+      "max_error": 30.285714285714285
+    },
+    "queue_same_plans": {
+      "agreement": 12,
+      "mae": 1.0658141036401503e-14,
+      "max_error": 4.263256414560601e-14
+    },
+    "queue_optimal": {
+      "agreement": 12,
+      "mae": 8.289665250534503e-15,
+      "max_error": 2.842170943040401e-14
+    },
+    "blocked_cases": 0
+  }
+}

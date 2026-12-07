@@ -735,3 +735,43 @@ python scripts/network_counterfactual.py --output outputs/network_counterfactual
 ```
 
 The published [compact evidence](outputs/investigation/network_transfer/) includes the raw paired episodes, checkpoint and source hashes, all intermediate receiving states, candidate action timings and network-exit histories. The deterministic benchmark and the stochastic comparisons reproduce the isolated geometry and use the original checkpoints. The four questions have bounded answers: reward-trained transfer is seed-dependent, progression is measurable and can conflict with system-wide cost, hidden receiving capacity and objective mismatch both limit local transfer, and independently computed physical costs explain specific learned successes and failures under those conditions. The two-junction investigation stops here for review. The class manuscript and isolated snapshots are untouched.
+
+## 13. Predictive free-flow network switching theory — initial independent pilot
+
+### From local service to downstream exit time
+
+Consider dry traffic with a free-flow mainline pulse of mass a, front delay tau, opposing service-ready mass b, J1 age 12 s, empty A2/B2 and no downstream receiving restriction. J2 follows a known 24 s fixed-green schedule and starts in mainline green of age e2. Let T_c = 10 s, mu = 0.56 veh/s and L = 5 s. J1's keep-first and switch-first complete-service plans release A at u_K=tau and u_S=max(tau,2L+max(g_min,b/mu)). B starts at v_K=tau+a/mu+L and v_S=L. Both must obey the green bounds.
+
+Define C2(t)=integral_0^t g2A(s) ds. Because the arriving pulse rate equals the downstream saturation rate, the downstream service clock never starves once its leading edge arrives, until its mass has been served (assuming no other queue and unlimited storage). The exit time for mass label z in (0,a] is the generalized inverse E2(u,z)=C2^{-1}(C2(u+T_c)+z/mu), restricted to times after arrival. This is a first-principles service-window model; no CTM-predicted future flux is an input. For finite H use the clipped exit moment M(a,u)=integral_0^a min(H,E2(u,z)) dz. Evaluate exactly by integrating mu*t on successive usable green windows and assigning H to unserved mass. Side-road exits have the same construction with uninterrupted service starting at v. The network two-plan gap is M(a,u_S)-M(a,u_K) plus the side-road exit-moment difference. When B completes, the latter is -b(tau+a/mu). If downstream mainline is continuously green and all service fits in H, T_c cancels and the original isolated two-plan criterion follows. Otherwise the additional term is the downstream waiting-time difference; it can favor either action.
+
+Also implement a clock-aligned delay/queue model: reverse the initial free-flow A1 cell masses into their ballistic arrival sequence, place b in a ready queue, release each via the legal J1 service signal at min(available,mu), shift J1 transfer by exactly ten steps, and serve the resulting J2 point queue on its green. Compute the objective from cumulative sink exits with the pre-step occupancy convention. This reduction is independent of CTM evolution; a separate CTM solver supplies reference values. Unlimited queues are a deliberate approximation, not a general LWR equivalence.
+
+### Numerical pilot and scope
+
+[Code](traffic_cps/network_theory.py), [reproduction script](scripts/network_theory_study.py), [new tests](tests/test_network_theory.py), [pilot gaps](outputs/investigation/network_theory/pilot_gaps.csv), [summary](outputs/investigation/network_theory/pilot_summary.json).
+
+The local Python sandbox could not clone GitHub or access the designated remote host. The pilot used a stand-alone fixture with the relevant TrafficConfig defaults and the corridor_flux and _patterns implementations copied from 87cd7e3. The actual new theory module passed four unit tests locally. The six archived age-zero 40 s cases exactly reproduce the committed conditional CTM action gaps (39.36,27.36,21.36,15.36,9.36,3.36). The new study script imports the real repository modules when run in the checkout. The full repository test suite and remote run are still required before treating this as a completed integration verification. Compact CSV values were exported to nine significant digits; summary errors refer to unrounded pilot values.
+
+The primary panel has 57 deterministic cases (30 for a=2,b=4 across five J2 ages and six front delays; 27 for three other mass pairs, three ages and three delays). No infeasible pulse placement or J1 blockage was allowed in the intended regime; the CTM recorded zero blocked candidate schedules. Enumerate 968 legal J1 schedules over H=40 s; J2 is fixed. A separate 12-case sensitivity uses H=65 s and a restricted 2 s green-duration grid, retaining immediate switch/forced max and the one-second physical clock; compare against 4002 schedules. This is not joint network optimization or a stochastic policy test.
+
+| Prediction | 40 s agreement | 40 s gap MAE (veh-s) | 65 s agreement | 65 s MAE |
+|---|---:|---:|---:|---:|
+| Continuous two-plan vs same integer-clock CTM plans | 57/57 | 2.130 | 12/12 | 1.714 |
+| Discrete delay queues vs same CTM plans | 57/57 | 1.13e-14 | 12/12 | 1.07e-14 |
+| Discrete delay queues vs optimal conditional CTM | 57/57 | 1.36e-14 | 12/12 | 8.29e-15 |
+| Continuous two-plan vs optimal conditional CTM | 57/57 | 14.038 | 12/12 | 14.476 |
+
+The primary local and global CTM decisions differ in 29/57 cases; 36/57 global references switch. At tau=3, a=2,b=4, the local gap stays +2 while J2 age 0 gives global +21.36 and age 18 gives -4. The latter network decision also holds at 65 s (restricted grid gap -8; early case +58). With six seconds of downstream green remaining, even the earliest A arrival after 10 s misses the current green. Serving the side queue immediately can be preferable. At 40 s, a next-green window beyond H makes both plans lose mainline departures within the horizon; clipping is necessary. The longer check shows that the reversal is not solely due to that truncation. In such cases a keep-first optimum can simply delay switching by one decision, not complete the whole A-first plan, explaining why continuous two-plan gap magnitudes can substantially exceed optimized gaps. Do not claim universal analytical optimality from perfect sign agreement on this small constructed panel.
+
+Frozen original DQN does not receive J2 phase; its output must remain constant for matched J1 observations while the predicted network optimum varies. This extends the earlier observation-aliasing example to **timing alone, without spillback**. No new checkpoint inference was performed in this pilot. The prior archived DQN keeps on the a=2,b=4 tau=3 state. Verify phase-pair input/output equality in the full checkout. General traffic with new arrivals, pre-existing downstream traffic, variable J2 decisions and downstream supply constraints is outside this pilot.
+
+### Reproduce and stop
+
+Run in the designated remote environment from repository root:
+
+```sh
+python -m pytest -q
+python -m scripts.network_theory_study --output outputs/network_theory_remote
+```
+
+Compare generated full-precision cases and summaries against the compact pilot, replay representative schedules through the real Corridor automata, and add an accessible phase/arrival-delay landscape. Preserve older results and the class manuscript. A bounded independent panel near the downstream green closing boundary and on both sides of the next-green reopening can probe failure of the continuous two-plan approximation. Do not retrain or extend topology merely to improve agreement.

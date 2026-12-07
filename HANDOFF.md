@@ -1,5 +1,11 @@
 # Traffic Signal CPS handoff
 
+## Network service-window theory pilot
+
+- Implemented traffic_cps/network_theory.py, scripts/network_theory_study.py and tests/test_network_theory.py. Four new unit tests passed in the local sandbox. The 57-case primary and 12-case longer-horizon pilots used a stand-alone fixture of the relevant 87cd7e3 functions; full checkout/remote tests have not run.
+- Continuous rule matched all tested action signs; discrete delay model matched conditional CTM gaps to numerical precision. Same-plan and optimal-continuation comparisons are separately documented. See §13 and outputs/investigation/network_theory/.
+- Exact next action: pull, run full pytest and python -m scripts.network_theory_study --output outputs/network_theory_remote on designated remote; compare pilot, replay selected schedules with real Corridor, verify frozen observation/action equality on J2-phase-only pairs, and add phase/arrival landscape. Stop after a bounded independent boundary check. No retraining or larger topology.
+
 ## Two-intersection zero-shot extension — 2026-12-06
 
 - Owner approved a zero-shot network-transfer extension after the completed class-project study at 14373cb. See [ROADMAP.md](ROADMAP.md) and the new leading section of AGENTS.md.

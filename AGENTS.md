@@ -1,5 +1,9 @@
 # Instructions for the local coding/research agent
 
+## Current active task — free-flow network service-window theory
+
+The owner requested implementation of the two-intersection analytical extension after 87cd7e3. The new module, validation script, four tests and 69-case local pilot are documented in INVESTIGATION.md §13 and ROADMAP.md. The remaining task is remote integration verification of this bounded extension: run the full test suite and study script, compare compact pilot data, audit representative schedules and frozen-policy phase-pair invariance, make the explanatory plot, then report. Do not restart prior simulations, train a new network, modify the class manuscript or add more intersections. The local pilot used the inspected CTM/schedule functions in a stand-alone fixture, not a complete checkout.
+
 ## Active extension — frozen-policy transfer to connected intersections (2026-12-06)
 
 The owner has authorized a bounded new study after completing the isolated-intersection class project at 14373cb. Read [ROADMAP.md](ROADMAP.md) for the active scientific questions, conservative two-intersection setup, frozen checkpoint/observation requirements, paired evaluation, matched downstream-supply counterfactuals, and stopping criteria. This section and ROADMAP.md supersede older immediate-task priorities. The earlier sections are historical scientific guidance, not a request to rerun completed work.
