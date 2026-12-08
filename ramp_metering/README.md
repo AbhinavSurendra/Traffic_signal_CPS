@@ -27,6 +27,10 @@ make results        # E1 baselines + E2 embedding -> results/
 
 Python ≥ 3.10. The LP-MPC uses cvxpy with the HiGHS solver (installed as a dependency).
 
+For USC Discovery CPU jobs, follow [the CARC guide](../cluster/carc/README.md).
+The `e1` and `e2` job presets write into new per-job directories rather than the
+archived `results/` folders. Both experiments accept `--out` for manual reruns.
+
 ## Where things stand
 
 | Piece | File | Status |

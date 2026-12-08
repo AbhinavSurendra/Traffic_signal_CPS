@@ -1,0 +1,107 @@
+{
+  "runs": {
+    "tests-15890071": {
+      "status": "completed",
+      "returncode": 0,
+      "python": "3.11.18",
+      "source_files": 94,
+      "commit": "fdd849d1a2d0c56f4cbc8570e9433be16fc7d404",
+      "snapshot_files": 14
+    },
+    "e1-15890167": {
+      "status": "completed",
+      "returncode": 0,
+      "python": "3.11.18",
+      "source_files": 94,
+      "commit": "fdd849d1a2d0c56f4cbc8570e9433be16fc7d404",
+      "snapshot_files": 14
+    },
+    "e2-15890168": {
+      "status": "completed",
+      "returncode": 0,
+      "python": "3.11.18",
+      "source_files": 94,
+      "commit": "fdd849d1a2d0c56f4cbc8570e9433be16fc7d404",
+      "snapshot_files": 14
+    },
+    "corridor-15890169": {
+      "status": "completed",
+      "returncode": 0,
+      "python": "3.11.18",
+      "source_files": 94,
+      "commit": "fdd849d1a2d0c56f4cbc8570e9433be16fc7d404",
+      "snapshot_files": 14
+    },
+    "certify-15890171": {
+      "status": "completed",
+      "returncode": 0,
+      "python": "3.11.18",
+      "source_files": 94,
+      "commit": "fdd849d1a2d0c56f4cbc8570e9433be16fc7d404",
+      "snapshot_files": 14
+    }
+  },
+  "comparisons": [
+    {
+      "actual": "e1-15890167/results/summary.csv",
+      "reference": "ramp_metering/results/E1_baselines/summary.csv",
+      "rows": 15,
+      "max_absolute_numeric_error": 0.0,
+      "mismatches": []
+    },
+    {
+      "actual": "corridor-15890169/results/benchmark.csv",
+      "reference": "outputs/investigation/ramp_corridor/benchmark.csv",
+      "rows": 3,
+      "max_absolute_numeric_error": 0.0,
+      "mismatches": []
+    },
+    {
+      "actual": "corridor-15890169/results/certificate.csv",
+      "reference": "outputs/investigation/ramp_corridor/certificate.csv",
+      "rows": 30,
+      "max_absolute_numeric_error": 0.0,
+      "mismatches": []
+    },
+    {
+      "actual": "corridor-15890169/results/episodes.csv",
+      "reference": "outputs/investigation/ramp_corridor/episodes.csv",
+      "rows": 168,
+      "max_absolute_numeric_error": 1.7763568394002505e-15,
+      "mismatches": []
+    },
+    {
+      "actual": "corridor-15890169/results/means.csv",
+      "reference": "outputs/investigation/ramp_corridor/means.csv",
+      "rows": 14,
+      "max_absolute_numeric_error": 0.0,
+      "mismatches": []
+    },
+    {
+      "actual": "corridor-15890169/results/paired.csv",
+      "reference": "outputs/investigation/ramp_corridor/paired.csv",
+      "rows": 24,
+      "max_absolute_numeric_error": 0.0,
+      "mismatches": []
+    },
+    {
+      "actual": "certify-15890171/results/fixed_time_certificate.csv",
+      "reference": "outputs/certification/fixed_time_certificate.csv",
+      "rows": 402,
+      "max_absolute_numeric_error": 0.0,
+      "mismatches": []
+    }
+  ],
+  "e2_summary_byte_identical": true,
+  "relative_tolerance": 1e-08,
+  "absolute_tolerance": 1e-07,
+  "local_snapshot_files": 14,
+  "download_sha256": "a8ce32d5f136b2b6593958566c11287d2e6a81727d1024870cefef6d0c1649b3",
+  "test_summary": "93 passed, 10 subtests passed; JUnit records 103 checks",
+  "compared_csv_rows": 656,
+  "environment_repair": {
+    "user_site_additions_backed_up_and_removed": 37,
+    "backup_sha256": "98e80a50408e2072ec4236233cd15314b6c286d67f641ab27f7406f5d88b6a81",
+    "project_environment_isolated": true
+  }
+}

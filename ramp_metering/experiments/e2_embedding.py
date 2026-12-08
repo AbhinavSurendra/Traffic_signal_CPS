@@ -4,12 +4,13 @@
 2. Tube width vs prediction horizon for several uncertainty levels (tightness).
 3. Interval estimator width over a run for three sensor layouts (feedback closes the tube).
 
-    python experiments/e2_embedding.py
+    python experiments/e2_embedding.py [--out results/E2_embedding]
 
 Writes results/E2_embedding/{tube.png, width_vs_horizon.png, estimator_width.png, summary.md}.
 """
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -23,11 +24,14 @@ from srm.estimation import IntervalStateEstimator
 from srm.plotting import BAND, INK2, SERIES, apply_style
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "results" / "E2_embedding"
 
 
 def main():
-    OUT.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default=str(ROOT / "results" / "E2_embedding"))
+    args = parser.parse_args()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
     cfg = yaml.safe_load((ROOT / "configs" / "toy_line.yaml").read_text())
     net = Network.from_config(cfg)
     sc = Scenario.from_config(net, cfg["scenario"])
@@ -72,7 +76,7 @@ def main():
     fig.suptitle(f"Every sampled trajectory stays inside the bounds (±{rel:.0%} parameters, "
                  "±3% demand, both constant per run)", x=0.01, ha="left", fontsize=10)
     fig.tight_layout()
-    fig.savefig(OUT / "tube.png")
+    fig.savefig(out / "tube.png")
     plt.close(fig)
     lines.append(f"* Tube soundness, 100 samples over {H * net.dt_h * 60:.0f} min: "
                  f"{'all inside' if inside else 'VIOLATION'}.\n")
@@ -100,7 +104,7 @@ def main():
     ax.set_ylabel("widest cell interval (veh)")
     ax.set_title("Open-loop bounds widen fast near the bottleneck", loc="left")
     fig.tight_layout()
-    fig.savefig(OUT / "width_vs_horizon.png")
+    fig.savefig(out / "width_vs_horizon.png")
     plt.close(fig)
 
     # ---- 3. estimator width for sensor layouts ------------------------------
@@ -131,10 +135,10 @@ def main():
     ax.set_title("Where the sensors sit matters more than how many", loc="left")
     ax.legend(loc="upper left")
     fig.tight_layout()
-    fig.savefig(OUT / "estimator_width.png")
+    fig.savefig(out / "estimator_width.png")
     plt.close(fig)
 
-    (OUT / "summary.md").write_text("".join(lines))
+    (out / "summary.md").write_text("".join(lines))
     print("".join(lines))
 
 

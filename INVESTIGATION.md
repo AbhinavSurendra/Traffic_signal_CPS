@@ -889,3 +889,203 @@ python -m scripts.network_learning_report --runs outputs/factorial --diagnostics
 ```
 
 The bounded factorial is complete. Physics supplies observable variables that remove the exact aliases, and it explains why a few learned continuations work. Available inputs and network reward alone yielded inconsistent behavioral changes and higher average cost than the local/local control. The result is specific to training from scratch in this fixed-J2 corridor. The experiment does not establish zero-shot benefits, generalization to adaptive J2, or which individual augmented feature caused a response.
+
+## 15. USC CARC reproduction workflow for freeway ramp metering
+
+The owner authorized cluster job setup on `freeway-ramp-metering` after review of
+the bundle at `fdd849d` (base `ec0d0a3`). The downloaded course `HPC-Instructions.md`
+files identify Discovery and its Conda/Slurm workflow. Current official CARC
+guidance was checked on 2026-12-07; [the run guide](cluster/carc/README.md) links
+those sources and gives the complete setup and reproduction commands.
+
+`scripts/carc_jobs.py` submits one-CPU batch presets for the full test suite,
+freeway E1/E2, the ramp-corridor study and the isolated fixed-time certificate
+sweep. Existing scenario defaults, seeds and model equations are retained. E2
+adds an output-directory argument with its historical default unchanged. The
+batch path records commands, source/config hashes, Git state, Python/package
+versions, Slurm metadata and return codes, and checks original snapshot hashes
+before and after each workload. Results and logs go into fresh directories
+under `outputs/carc/` by default, separate from archived study outputs.
+
+Local checks passed: 11 offline launcher tests, batch-shell syntax, all five
+submission dry runs, Python 3.10 syntax for the changed Python files, whitespace
+checks and all 14 historical snapshot hashes. The full pytest command stopped
+at `No module named pytest` in the local Python 3.14 environment; numerical
+dependencies are also absent. The recorded cluster test remains required.
+
+This is execution infrastructure, not a new numerical result. Local validation
+uses mocked scheduler/workload calls and does not launch simulations. No remote
+login, environment creation or job submission occurred during preparation. The
+next verification step is the recorded `tests` preset on an allocated Discovery
+compute node, followed by selected reproduction jobs with successful-test
+dependencies. Their logs and manifests must be reviewed before updating any
+scientific claims. Adaptive/robust MPC stubs and further training remain outside
+this task.
+
+### Remote verification and reproduction
+
+The owner subsequently authenticated a shared SSH session and authorized the
+mini-project allocation. A separate private checkout received the branch and
+uncommitted execution tooling. The agent runtime's system SSH executable could
+not resolve its local UID, so `scripts/carc_mux.py` uses the documented OpenSSH
+v4 control protocol to reuse the owner's authenticated socket. It cannot create
+or authenticate a new connection. Its four fake-master tests cover descriptor
+passing, remote exit codes, unsupported versions, rejection and missing status.
+The batch installer is `cluster/carc/setup.sh`.
+
+Two integration issues were repaired before experiments ran. First, activating
+Conda set `CONDA_PREFIX` but left the module's Python ahead on `PATH`. The first
+installer therefore added 37 new Python 3.12 user-site packages. Both batch
+scripts now invoke the project prefix's Python explicitly; installation uses
+isolated pip and jobs disable user-site imports. A compute-node rollback backed
+up and removed those 37 additions after checking their exact names, versions,
+user-site locations and that the original installer had not uninstalled prior
+versions. The recovery archive remains in the private remote checkout, with
+its SHA-256 in the verification record. Second, the batch-script regression
+test inherited CARC's exported `module` shell function, defeating its fake
+commands; filtering exported shell functions fixed the test isolation. The
+failed test gate's four dependent jobs were canceled before a new gate and
+fresh study submissions.
+
+The corrected environment uses Python **3.11.18**, NumPy **2.4.6**, PyTorch
+**2.15.0+cpu**, CVXPY **1.9.4** and HiGHS **1.16.1**. The full compute-node suite
+passed **93 tests and 10 subtests** (103 JUnit checks). The successful test job
+and all four existing reproduction presets exited zero. Each used one CPU
+with an 8 GB memory request; the four study jobs finished in 7–57 seconds of
+Slurm elapsed time. This is execution provenance, not a controlled speed study.
+
+| Preset | Compared archived evidence | Verification |
+| --- | --- | --- |
+| `e1` | 15 baseline summary rows | All fields match |
+| `e2` | Embedding/estimator Markdown summary | Byte-identical |
+| `corridor` | 3 benchmark, 30 certificate, 168 episode, 14 mean and 24 paired rows | Largest numeric difference \(1.78\times10^{-15}\) |
+| `certify` | 402 fixed-time certificate rows | All fields match |
+
+Seven CSVs contain **656 matched rows** in total, with no differences outside
+the declared comparison tolerance (absolute \(10^{-7}\), relative \(10^{-8}\)).
+Every successful run's source/config hashes match the local code, and every
+manifest independently reports all 14 original snapshot hashes matching before
+and after execution. The local originals also retain their checksums. This
+confirms computational reproduction of the archived models; it adds no new
+traffic regimes, controller training or physical-validation claim.
+
+[Compact evidence](outputs/investigation/carc_reproduction/) contains the
+comparison record, relative source/config hashes and resolved requirements
+(editable path normalized to the repository). The full downloaded runs,
+manifests, logs, rollback verification and Slurm accounting are under ignored
+`outputs/carc/reproduced/`; connection details and job IDs are in ignored
+`outputs/carc/access/`. The [CARC guide](cluster/carc/README.md) gives setup,
+submission and collection commands. All jobs, including cleanup, are complete.
+The next action is owner review, not a new simulation campaign.
+
+## 16. Local formal specifications and bounded frozen-DQN verification
+
+**Authorization and scope (8 December 2026).** The owner requested a new branch
+and a Savla-related formal-methods direction, then explicitly prohibited CARC.
+The branch is `formal-methods-verification`, from `freeway-ramp-metering` at
+`fdd849d`, retaining its uncommitted workflow changes. This entire bounded study
+runs locally. No new training, checkpoint selection, larger geometry or class
+manuscript revision is included.
+
+[Specifications and proof argument](docs/FORMAL_VERIFICATION.md) distinguish
+inductive physical invariants, all-legal timed-signal guarantees, exact-real
+frozen-network actions and finite-horizon source-queue bounds. The proof target
+is the rational mathematical CTM and the stored ReLU weights interpreted over
+the reals, **not** every floating-point execution, the PDE or physical roads.
+Bounded arrival counts are an assumption, not a consequence of bounded Poisson
+intensity. Virtual source-queue storage is a warning proxy, not collision safety.
+
+### Recreated mechanism and independent proof obligations
+
+Li–Savla's [ramp-metering paper, equation (14)](https://arxiv.org/html/2308.05265v3)
+motivates set-valued prediction using a mixed-monotone embedding. We recreate
+its two-cell, fixed-known-parameter, zero-metering specialization, with capacity
+drop and the paper's continuing-fraction convention. This is not their complete
+adaptive estimator/MPC, nor a transfer of its stability theorem to DQN. The
+[signal-timing paper](https://arxiv.org/html/2503.10934v1) likewise motivates
+augmented bounds, but uses different queue dynamics and phase-split controls.
+
+Seven exact-real counterexample queries are UNSAT: CTM density/queue invariance,
+vehicle conservation and monotonicity; and Savla-kernel diagonal consistency
+against independently written plant equations, interval containment, M2 and M3.
+A deliberately false ordinary-monotonicity claim for the capacity-drop plant
+is SAT. At upstream counts 5 and 5.1 with the downstream cell empty, upstream
+capacity drop reduces downstream inflow despite the larger upstream state.
+This is a negative control motivating the mixed-monotone construction, not an
+unexpected defect in either paper or the existing documented plant assumptions.
+
+The independently represented signal graph matches all reachable implementation
+edges in the tests: 90 states and 154 legal edges. Removing edges that serve one
+approach leaves an acyclic graph whose longest path has 50 intervals, for either
+approach. This establishes the tight actual-service opportunity bound, including
+the action-triggered yellow interval; it does not guarantee complete service.
+
+### Frozen-policy feedback reachability
+
+Rational affine/ReLU interval propagation bounds the final action gap directly;
+the actual finite masking sentinel and keep-on-tie rule are retained. Additional
+interval-guided SMT queries prove **keep throughout every initial observation
+box** in the three-row panel. Each corresponding uniform-switch proposition has
+a midpoint counterexample. These action certificates apply only to the identical
+observation boxes. Unresolved future actions are both retained; boxes are merged
+only at identical phase/clock states. Monotone corner propagation and outward
+dyadic rounding enclose every bounded-arrival real-model continuation.
+
+The panel was fixed before its outcomes: all cells/approaches independently span
+the intervals in the specifications, with A green at age 8 and a 16-step horizon.
+
+| Domain | Every density | Each source queue | Arrival/rate interval | Queue specification |
+|---|---|---|---|---|
+| Light | 0–0.005 veh/m | 0–1 veh | 0.08–0.12 veh/s | Proved; margin 44 veh. |
+| Near storage | 0.025–0.035 veh/m | 43–44.5 veh | 0.2–0.3 veh/s | Proved; margin 0.5 veh. |
+| Congested | 0.12–0.15 veh/m | 40–42 veh | 0.1–0.2 veh/s | Refuted by an exact concrete trace. |
+
+The congested witness starts at the upper initial corner with constant upper
+arrivals. At step 16, source queues are approximately 45.191666 and 45.2 vehicles.
+It violates the 45-vehicle warning threshold despite legal signals and bounded
+arrivals. This does not prove a learning failure or that another controller could
+avoid this transient from the same nearly full state. Both safe boxes also
+certify when all legal controllers are admitted: no uniquely learned safety
+advantage is claimed. The initial neural proofs remove one branch per case;
+later ambiguity is deliberately not hidden. A one-box abstraction-budget negative
+control returns `inconclusive`, never a false certificate.
+
+All 48 exact-real corner actions agree with independent replay using the original
+float32 PyTorch policy and unmodified float64 CTM. Maximum state discrepancy is
+below `4.27e-14`, mass residual below `2.85e-14`. These confirm implementation
+consistency on those traces, not uniform floating-point guarantees. All fourteen
+original snapshot hashes remain unchanged.
+
+### Reproduction, limitations and stopping point
+
+Run locally, in an environment with `requirements-formal.txt`:
+
+```bash
+python -m pytest -q tests/test_formal.py
+python scripts/formal_verification.py --output outputs/formal-verification-new
+python -m pytest -q
+```
+
+[Compact evidence](outputs/investigation/formal_verification/README.md) includes
+exact boxes and traces, standalone negated SMT queries, solver/package versions,
+neural-action outcomes, graph service witnesses, source/checkpoint/query hashes
+and historical snapshot checksums. An existing output directory is refused.
+The local environment reuses pre-existing numerical dependencies without modifying
+the base environment; missing solver/YAML downloads were hash-verified. DNS
+troubles, an initial solver-coercion error, coarse independent-logit bounds and
+unrefined neural-query timeouts are recorded in HANDOFF.md; none were reported
+as proofs. Final interval-guided queries resolve the three initial action boxes.
+
+This completes a bounded model/guard/frozen-policy milestone, not proof of DQN
+convergence, optimality, arbitrary-demand queue stability, finite-ramp adaptive
+MPC, infinite-horizon safety or the coupled corridor/freeway system. The next
+action is owner review. An invariant-set runtime safety filter would be a
+separate controller-changing extension, not an implicit continuation here.
+
+Final local regression passes all 103 tests and 10 subtests, including ten new
+focused tests. The fourteen standalone SMT files reproduce their recorded solver
+results; all source/query and fourteen original snapshot hashes match. The
+pre-existing local fake-socket fixtures required sandbox permission, not real
+SSH or cluster access. Whitespace checks pass and the original core, network,
+manuscript and numerical snapshots are unchanged. `validation.json` records the
+compact final audit without copying personal host/path metadata from local JUnit.

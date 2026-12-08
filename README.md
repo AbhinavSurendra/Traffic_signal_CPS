@@ -4,6 +4,11 @@ This is a reproducible **research prototype**, not a production traffic-signal c
 
 ## Repository guide for a local agent
 
+**Local formal verification:** [specifications and assumptions](docs/FORMAL_VERIFICATION.md)
+and [bounded evidence](outputs/investigation/formal_verification/README.md) distinguish
+model/timing proofs, frozen-DQN action checks, finite-horizon queue certificates and
+a concrete queue violation. These are exact-real model results, not deployment guarantees.
+
 The [two-intersection zero-shot study](INVESTIGATION.md#12-zero-shot-transfer-to-two-connected-signals) tests the frozen isolated policies on a conservative shared-link CTM. See the [roadmap](ROADMAP.md) and [network evidence](outputs/investigation/network_transfer/).
 
 **CSCI 513 final report:** [PDF](report/final_report.pdf), [LaTeX source](report/final_report.tex), and [numerical provenance and build commands](report/RESULTS.md). [HANDOFF.md](HANDOFF.md) records the recovery and current project status.
@@ -57,6 +62,10 @@ python scripts/investigation_figures.py
   (`python scripts/certify_fixed_time.py`).
 * `traffic_cps/ramp_corridor.py`: the two-signal corridor feeding a metered freeway on-ramp
   (`python scripts/ramp_corridor_study.py`).
+
+**USC CARC jobs:** [cluster/carc/README.md](cluster/carc/README.md) documents branch transfer,
+the Python environment, CPU batch submission, dependencies, logs and result collection.
+Preview with `python3 scripts/carc_jobs.py submit e2 --account YOUR_PROJECT_ID --dry-run`.
 
 ## Quick start
 

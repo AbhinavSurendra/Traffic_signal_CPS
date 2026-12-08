@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-08 — Local bounded formal verification
+
+- Continued on the requested `formal-methods-verification` branch, preserving the uncommitted earlier cluster-workflow changes. This task uses no CARC access, remote compute, new training or checkpoint changes.
+- Added precise specifications/assumptions and a known-parameter, zero-metering two-cell specialization of Li–Savla's mixed-monotone capacity-drop embedding. Recreated the kernel, not the adaptive MPC controller or its stability theorem.
+- Added exact-rational CTM reachability, exhaustive signal graph/service checks, outward-rounded ReLU bounds and interval-guided SMT action checks for the frozen original DQN. Only UNSAT-proved actions on identical observation boxes prune branches; ambiguous feedback actions remain branched and equal-clock boxes are conservatively hulled.
+- Proved CTM invariance, conservation and monotonicity; four Savla-kernel obligations; and initial keep actions across all three prespecified traffic boxes. Exhausted 90 signal states and 154 edges, with tight 50-interval non-service bounds. Two 16-step queue domains certify; a congested upper-corner trace exceeds 45 vehicles and agrees with unmodified CTM/PyTorch replay. The safe domains also certify for all legal controllers, so no unique learned-policy safety benefit is claimed.
+- Added ten focused tests, optional Z3 requirements, standalone SMT queries and compact source/checkpoint/snapshot provenance. Recorded limitations for Poisson tails, floating-point execution, larger models and DQN training guarantees. Original manuscript and all historical snapshots remain unchanged.
+- Final local regression: 103 tests and 10 subtests pass. All fourteen standalone SMT queries reproduce, all source/query and fourteen snapshot hashes match, and whitespace checks pass. The pre-existing fake-socket tests needed local sandbox permission only; no actual SSH or CARC access occurred.
+
+## 2026-12-07 — Add USC CARC CPU job workflow
+
+- Added Slurm submission and compute-node recording for the existing tests, freeway E1/E2, ramp-corridor and fixed-time certificate studies, with dry runs, success dependencies, configurable allocation/environment paths and separate output directories.
+- Record source/config hashes, Git state, Python/packages and workload exit status; check the historical snapshot before/after each job. E2 accepts `--out` so cluster reproduction does not overwrite archived figures.
+- Documented transfer, Conda setup, submission, monitoring and result collection in `cluster/carc/README.md`, using current official CARC guidance and the local course workflow. No remote jobs or new numerical experiments have been run during setup.
+- Passed 11 offline launcher tests, shell syntax, dry-run presets and original snapshot hash checks. Full pytest awaits the documented compute-node environment; pytest is absent locally.
+- Added a tested OpenSSH control-socket client for the agent runtime's UID-lookup failure, and a batch environment installer. After owner authentication and mini-project allocation approval, verified remote access, transferred an isolated checkout and started compute-node setup; no credentials are handled by the helper.
+- Repaired CARC module-Python shadowing by using the environment's absolute interpreter, isolated pip and disabled user-site imports; isolated the batch-script test from exported shell functions. All 93 remote tests and 10 subtests passed. All four remote reproduction jobs completed; 656 CSV rows and the E2 summary match the archives. Compact provenance is in `outputs/investigation/carc_reproduction/`.
+- Backed up and removed the 37 new Python 3.12 user-site additions from the first misdirected installer. Downloaded the rollback verification, raw runs and Slurm accounting. All original snapshot hashes remain unchanged; no jobs remain active.
+
 ## 2026-12-07 — Street–freeway coupling on branch `freeway-ramp-metering` (not merged)
 
 - Rebased the Savla follow-ups onto ec0d0a3. Added `traffic_cps/ramp_corridor.py`, in which the corridor's J2 mainline exit feeds a finite-storage metered on-ramp with optional queue override, and `certify_fixed_time` for order-preserving bounds under fixed plans. Added `scripts/ramp_corridor_study.py` and its outputs in `outputs/investigation/ramp_corridor/`: a deterministic spillback benchmark, a paired meter sweep on the §12 test streams, and a certified demand per meter rate.

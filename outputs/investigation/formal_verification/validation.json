@@ -1,0 +1,30 @@
+{
+  "execution": "local; no CARC, SSH connection or remote compute",
+  "primary_tests_passed": 103,
+  "subtests_passed": 10,
+  "failed": 0,
+  "skipped": 0,
+  "junit_sha256": "0db76b8e6e2f2a08c6715997fe4643578acd797bc0177f5369703154189739be",
+  "standalone_solver_results": {
+    "ctm_invariant": "unsat",
+    "ctm_mass": "unsat",
+    "ctm_monotonicity": "unsat",
+    "savla_M1": "unsat",
+    "savla_containment": "unsat",
+    "savla_M2": "unsat",
+    "savla_M3": "unsat",
+    "savla_not_monotone": "sat",
+    "light_box_always_keep": "unsat",
+    "light_box_always_switch": "sat",
+    "near_storage_box_always_keep": "unsat",
+    "near_storage_box_always_switch": "sat",
+    "congested_box_always_keep": "unsat",
+    "congested_box_always_switch": "sat"
+  },
+  "source_hashes_match": true,
+  "query_hashes_match": true,
+  "snapshot_files_unchanged": 14,
+  "protected_implementation_and_manuscript_unchanged": true,
+  "whitespace_check": "passed",
+  "results_sha256": "44ee6e0061469f19d75fab6c7adee530bbc39b929b80a4a70dc06c0553345d18"
+}
