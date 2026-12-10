@@ -15,7 +15,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +24,8 @@ from traffic_cps.core import CTMIntersection, TrafficConfig  # noqa: E402
 from traffic_cps.policies import FixedTime, MaxPressure  # noqa: E402
 from traffic_cps.rl import load_dqn  # noqa: E402
 from sumo_bridge.plant import SumoIntersection  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+from paired_bootstrap import summarize as paired_bootstrap  # noqa: E402  (the group's own procedure)
 
 CFG_JSON = json.loads((ROOT / "outputs/final/experiment_config.json").read_text())
 CFG = TrafficConfig(**CFG_JSON["traffic_config"])
@@ -52,10 +53,27 @@ def run_ctm(policy, seed, profile):
     return env.total_vehicle_seconds, switches
 
 
-def bootstrap_ci(x, n=5000, seed=0):
-    rng = np.random.default_rng(seed)
-    m = rng.choice(x, size=(n, len(x)), replace=True).mean(axis=1)
-    return float(np.percentile(m, 2.5)), float(np.percentile(m, 97.5))
+def summarize(df: pd.DataFrame) -> dict:
+    """Mean cost per simulator and paired DQN-vs-baseline differences.
+
+    Intervals come from the group's scripts/paired_bootstrap.py (10,000 resamples, seed 513),
+    so the SUMO column is computed exactly as the report's Table 1 is.
+    """
+    summary = {"episodes": int(df.groupby(["seed", "profile"]).ngroups), "seeds": sorted(df.seed.unique().tolist()),
+               "profiles": sorted(df.profile.unique().tolist()),
+               "max_abs_ctm_vs_committed": float((df.ctm_vehicle_seconds - df.committed_ctm_vehicle_seconds).abs().max()),
+               "bootstrap": "scripts/paired_bootstrap.py: paired percentile, 10000 resamples, seed 513",
+               "mean_vehicle_seconds": {}, "dqn_minus_baseline": {}}
+    for sim_ in ("ctm", "sumo"):
+        m = df.rename(columns={f"{sim_}_vehicle_seconds": "total_vehicle_seconds"})
+        summary["mean_vehicle_seconds"][sim_] = {k: round(float(v), 1) for k, v in
+                                                 m.groupby("policy").total_vehicle_seconds.mean().items()}
+        for base, r in paired_bootstrap(m[["policy", "seed", "profile", "total_vehicle_seconds"]]).items():
+            summary["dqn_minus_baseline"][f"{sim_}: DQN - {base}"] = dict(
+                mean=round(r["mean_difference_vehsec"], 1),
+                ci95=[round(r["bootstrap_ci_low"], 1), round(r["bootstrap_ci_high"], 1)],
+                percent=round(-r["percent_improvement"], 1), dqn_better_episodes=r["wins"])
+    return summary
 
 
 def main():
@@ -91,21 +109,7 @@ def main():
     df = pd.DataFrame(rows)
     df.to_csv(OUT / "episodes.csv", index=False)
 
-    # Summary: mean cost per simulator, and paired DQN-vs-baseline differences.
-    piv = {sim_: df.pivot_table(index=["profile", "seed"], columns="policy", values=f"{sim_}_vehicle_seconds")
-           for sim_ in ("ctm", "sumo")}
-    summary = {"episodes": int(len(SEEDS) * len(PROFILES)), "seeds": SEEDS, "profiles": PROFILES,
-               "max_abs_ctm_vs_committed": float((df.ctm_vehicle_seconds - df.committed_ctm_vehicle_seconds).abs().max()),
-               "mean_vehicle_seconds": {}, "dqn_minus_baseline": {}}
-    for sim_, p in piv.items():
-        summary["mean_vehicle_seconds"][sim_] = {k: round(float(v), 1) for k, v in p.mean().items()}
-        for base in ("Fixed-time", "Max-pressure"):
-            d = (p["Double-DQN"] - p[base]).to_numpy()
-            lo, hi = bootstrap_ci(d)
-            summary["dqn_minus_baseline"][f"{sim_}: DQN - {base}"] = dict(
-                mean=round(float(d.mean()), 1), ci95=[round(lo, 1), round(hi, 1)],
-                percent=round(100 * float(d.mean() / p[base].mean()), 1),
-                dqn_better_episodes=int((d < 0).sum()))
+    summary = summarize(df)
     (OUT / "summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
 

@@ -19,6 +19,7 @@
   "wave"
  ],
  "max_abs_ctm_vs_committed": 1.8189894035458565e-12,
+ "bootstrap": "scripts/paired_bootstrap.py: paired percentile, 10000 resamples, seed 513",
  "mean_vehicle_seconds": {
   "ctm": {
    "Double-DQN": 4786.2,
@@ -35,8 +36,8 @@
   "ctm: DQN - Fixed-time": {
    "mean": -710.2,
    "ci95": [
-    -1003.0,
-    -423.4
+    -1006.9,
+    -429.6
    ],
    "percent": -12.9,
    "dqn_better_episodes": 20
@@ -44,8 +45,8 @@
   "ctm: DQN - Max-pressure": {
    "mean": -153.1,
    "ci95": [
-    -327.9,
-    26.7
+    -324.7,
+    27.4
    ],
    "percent": -3.1,
    "dqn_better_episodes": 16
@@ -53,8 +54,8 @@
   "sumo: DQN - Fixed-time": {
    "mean": -569.4,
    "ci95": [
-    -802.2,
-    -337.5
+    -805.9,
+    -331.5
    ],
    "percent": -11.0,
    "dqn_better_episodes": 20
@@ -62,8 +63,8 @@
   "sumo: DQN - Max-pressure": {
    "mean": -309.4,
    "ci95": [
-    -468.1,
-    -140.3
+    -472.2,
+    -143.1
    ],
    "percent": -6.3,
    "dqn_better_episodes": 19
