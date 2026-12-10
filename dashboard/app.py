@@ -324,7 +324,61 @@ def page_regime():
     st.dataframe(s)
 
 
+def page_live():
+    st.header("Live signal simulation")
+    st.write("Runs the actual CTM intersection and signal automaton for 300 s under the chosen policy and animates it. "
+             "Vehicles are placed from the cell densities; open squares are the off-road source queue. "
+             "Pick two policies to watch them handle the **same** random arrivals side by side.")
+    from sim_view import POLICY_NAMES, build_figure, run_episode
+    c = st.columns([2, 1, 1, 1])
+    pols = c[0].multiselect("Policies (1–2)", POLICY_NAMES, default=POLICY_NAMES[:2], max_selections=2)
+    profile = c[1].selectbox("Demand profile", ["variable", "wave", "constant", "platoon"])
+    seed = c[2].number_input("Seed", 0, 10_000, 2101, help="2101–2112 are the held-out test seeds of the committed run")
+    speed = c[3].select_slider("Playback", ["slow", "normal", "fast"], value="normal")
+    demand = None
+    if profile in ("constant", "platoon"):
+        d = st.columns(2)
+        hi = 0.5 if profile == "platoon" else 0.56
+        demand = (d[0].slider("Arrival rate A (veh/s)", 0.05, hi, 0.25, 0.01),
+                  d[1].slider("Arrival rate B (veh/s)", 0.05, hi, 0.20, 0.01))
+    if not pols:
+        st.info("Choose at least one policy.")
+        return
+    runs = {p: _cached_run(p, int(seed), profile, demand) for p in pols}
+    ms = dict(slow=220, normal=110, fast=45)[speed]
+    st.plotly_chart(build_figure(runs, step=1, ms=ms), width="stretch")
+    note("Signal heads: green = serving, yellow = clearing, red = stopped (all-red is red for both). "
+         "Green lasts 8–40 s; yellow 3 s and all-red 2 s are fixed. Yellow is modeled as zero discharge.")
+
+    rows, tl = [], []
+    for name, r in runs.items():
+        last = r[-1]
+        sw = sum(1 for a, b in zip(r[:-1], r[1:]) if a["phase"] in (0, 3) and b["phase"] in (1, 4))
+        rows.append({"policy": name, "vehicle-seconds": round(last["vs"]), "exited": int(last["dep"].sum()),
+                     "arrived": int(last["arr"].sum()), "end in system": round(last["in_system"], 1), "switches": sw})
+        for x in r:
+            tl.append(dict(policy=name, t=x["t"], in_system=x["in_system"], phase=x["phase"],
+                           queue_A=x["queue"][0], queue_B=x["queue"][1]))
+    st.subheader("Outcome of this run")
+    st.dataframe(pd.DataFrame(rows).set_index("policy"), width="stretch")
+    tl = pd.DataFrame(tl)
+    a, b = st.columns(2)
+    a.plotly_chart(px.line(tl, x="t", y="in_system", color="policy", title="Vehicles in system"), width="stretch")
+    sig = tl.assign(green=np.where(tl.phase == 0, "A green", np.where(tl.phase == 3, "B green", "clearing")))
+    fig = px.scatter(sig, x="t", y="policy", color="green", title="Signal timeline",
+                     color_discrete_map={"A green": "#1f77b4", "B green": "#ff7f0e", "clearing": "#999999"})
+    fig.update_traces(marker=dict(symbol="square", size=7))
+    b.plotly_chart(fig, width="stretch")
+
+
+@st.cache_data(show_spinner="Simulating…")
+def _cached_run(policy, seed, profile, demand):
+    from sim_view import run_episode
+    return run_episode(policy, seed, profile, demand, 300)
+
+
 PAGES = {
+    "Live signal simulation": page_live,
     "Overview": page_overview,
     "Policy comparison": page_policies,
     "Bellman switching map": page_bellman,

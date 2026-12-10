@@ -112,7 +112,7 @@ No open-source license has been chosen. Keep the GitHub repository **private** u
 
 ## Interactive results dashboard
 
-Browse the committed results (policy comparison, Bellman map, platoon rule, theory vs CTM vs DQN
+Watch the policies run a simulated signal (live animation), and browse the committed results (policy comparison, Bellman map, platoon rule, theory vs CTM vs DQN
 landscapes, inlet counterfactuals, connected intersections, learning factorial, regime map):
 
 ```bash
