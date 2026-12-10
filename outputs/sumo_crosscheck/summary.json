@@ -1,0 +1,72 @@
+{
+ "episodes": 24,
+ "seeds": [
+  2101,
+  2102,
+  2103,
+  2104,
+  2105,
+  2106,
+  2107,
+  2108,
+  2109,
+  2110,
+  2111,
+  2112
+ ],
+ "profiles": [
+  "variable",
+  "wave"
+ ],
+ "max_abs_ctm_vs_committed": 1.8189894035458565e-12,
+ "mean_vehicle_seconds": {
+  "ctm": {
+   "Double-DQN": 4786.2,
+   "Fixed-time": 5496.4,
+   "Max-pressure": 4939.4
+  },
+  "sumo": {
+   "Double-DQN": 4590.6,
+   "Fixed-time": 5160.0,
+   "Max-pressure": 4900.0
+  }
+ },
+ "dqn_minus_baseline": {
+  "ctm: DQN - Fixed-time": {
+   "mean": -710.2,
+   "ci95": [
+    -1003.0,
+    -423.4
+   ],
+   "percent": -12.9,
+   "dqn_better_episodes": 20
+  },
+  "ctm: DQN - Max-pressure": {
+   "mean": -153.1,
+   "ci95": [
+    -327.9,
+    26.7
+   ],
+   "percent": -3.1,
+   "dqn_better_episodes": 16
+  },
+  "sumo: DQN - Fixed-time": {
+   "mean": -569.4,
+   "ci95": [
+    -802.2,
+    -337.5
+   ],
+   "percent": -11.0,
+   "dqn_better_episodes": 20
+  },
+  "sumo: DQN - Max-pressure": {
+   "mean": -309.4,
+   "ci95": [
+    -468.1,
+    -140.3
+   ],
+   "percent": -6.3,
+   "dqn_better_episodes": 19
+  }
+ }
+}

@@ -1,0 +1,171 @@
+{
+ "dataset": "Genser et al., Data in Brief 48 (2023) 109117, doi:10.1016/j.dib.2023.109117; data doi:10.3929/ethz-b-000556642 (non-commercial use)",
+ "windows": 129,
+ "duration_s": 1800,
+ "hours": [
+  7,
+  12,
+  17
+ ],
+ "note": "Bootstrap resamples days (windows within a day are correlated); difference = policy minus reference in mean time in system per arriving vehicle (s); negative = policy better.",
+ "results": {
+  "scale_1": {
+   "mean_time_in_system_s": {
+    "Double-DQN (committed checkpoint)": 18.11,
+    "Fixed-time (24 s green)": 22.03,
+    "Greedy queue service": 15.24,
+    "Max-pressure (margin 8)": 26.44,
+    "Real signal plan": 26.68
+   },
+   "mean_green_share": {
+    "Double-DQN (committed checkpoint)": 0.847,
+    "Fixed-time (24 s green)": 0.828,
+    "Greedy queue service": 0.788,
+    "Max-pressure (margin 8)": 0.889,
+    "Real signal plan": 0.46
+   },
+   "Double-DQN (committed checkpoint) vs Real signal plan": {
+    "mean_diff_s": -8.57,
+    "ci95": [
+     -8.89,
+     -8.25
+    ],
+    "days_policy_better": 43,
+    "days": 43
+   },
+   "Max-pressure (margin 8) vs Real signal plan": {
+    "mean_diff_s": -0.23,
+    "ci95": [
+     -0.55,
+     0.07
+    ],
+    "days_policy_better": 26,
+    "days": 43
+   },
+   "Fixed-time (24 s green) vs Real signal plan": {
+    "mean_diff_s": -4.65,
+    "ci95": [
+     -5.04,
+     -4.25
+    ],
+    "days_policy_better": 43,
+    "days": 43
+   },
+   "Greedy queue service vs Real signal plan": {
+    "mean_diff_s": -11.44,
+    "ci95": [
+     -11.71,
+     -11.17
+    ],
+    "days_policy_better": 43,
+    "days": 43
+   },
+   "Double-DQN (committed checkpoint) vs Fixed-time (24 s green)": {
+    "mean_diff_s": -3.91,
+    "ci95": [
+     -4.29,
+     -3.51
+    ],
+    "days_policy_better": 42,
+    "days": 43
+   },
+   "Max-pressure (margin 8) vs Fixed-time (24 s green)": {
+    "mean_diff_s": 4.42,
+    "ci95": [
+     4.01,
+     4.82
+    ],
+    "days_policy_better": 0,
+    "days": 43
+   },
+   "Greedy queue service vs Fixed-time (24 s green)": {
+    "mean_diff_s": -6.79,
+    "ci95": [
+     -7.07,
+     -6.52
+    ],
+    "days_policy_better": 43,
+    "days": 43
+   }
+  },
+  "scale_2": {
+   "mean_time_in_system_s": {
+    "Double-DQN (committed checkpoint)": 20.9,
+    "Fixed-time (24 s green)": 27.3,
+    "Greedy queue service": 18.86,
+    "Max-pressure (margin 8)": 28.82,
+    "Real signal plan": 60.05
+   },
+   "mean_green_share": {
+    "Double-DQN (committed checkpoint)": 0.844,
+    "Fixed-time (24 s green)": 0.828,
+    "Greedy queue service": 0.778,
+    "Max-pressure (margin 8)": 0.887,
+    "Real signal plan": 0.46
+   },
+   "Double-DQN (committed checkpoint) vs Real signal plan": {
+    "mean_diff_s": -39.14,
+    "ci95": [
+     -44.69,
+     -33.57
+    ],
+    "days_policy_better": 43,
+    "days": 43
+   },
+   "Max-pressure (margin 8) vs Real signal plan": {
+    "mean_diff_s": -31.23,
+    "ci95": [
+     -37.01,
+     -25.75
+    ],
+    "days_policy_better": 43,
+    "days": 43
+   },
+   "Fixed-time (24 s green) vs Real signal plan": {
+    "mean_diff_s": -32.74,
+    "ci95": [
+     -38.2,
+     -27.43
+    ],
+    "days_policy_better": 43,
+    "days": 43
+   },
+   "Greedy queue service vs Real signal plan": {
+    "mean_diff_s": -41.19,
+    "ci95": [
+     -46.71,
+     -35.77
+    ],
+    "days_policy_better": 43,
+    "days": 43
+   },
+   "Double-DQN (committed checkpoint) vs Fixed-time (24 s green)": {
+    "mean_diff_s": -6.4,
+    "ci95": [
+     -7.02,
+     -5.74
+    ],
+    "days_policy_better": 42,
+    "days": 43
+   },
+   "Max-pressure (margin 8) vs Fixed-time (24 s green)": {
+    "mean_diff_s": 1.52,
+    "ci95": [
+     0.85,
+     2.14
+    ],
+    "days_policy_better": 12,
+    "days": 43
+   },
+   "Greedy queue service vs Fixed-time (24 s green)": {
+    "mean_diff_s": -8.45,
+    "ci95": [
+     -8.9,
+     -8.02
+    ],
+    "days_policy_better": 43,
+    "days": 43
+   }
+  }
+ }
+}

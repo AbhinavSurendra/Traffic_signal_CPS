@@ -108,3 +108,28 @@ Do not claim full CTM optimality from the aggregated Bellman plot. Do not claim 
 ## Publication / access
 
 No open-source license has been chosen. Keep the GitHub repository **private** unless the owner explicitly approves public release. The bundled report and results are preliminary and require author review before academic submission.
+
+
+## Interactive results dashboard
+
+Watch the policies run a simulated signal (live animation), and browse the committed results (policy comparison, Bellman map, platoon rule, theory vs CTM vs DQN
+landscapes, inlet counterfactuals, connected intersections, learning factorial, regime map):
+
+```bash
+python -m pip install -r requirements-dashboard.txt
+streamlit run dashboard/app.py      # or: make dashboard
+```
+
+It only reads CSV/JSON under `outputs/`; no simulation or PyTorch is required.
+
+### Real-traffic replay (public Zurich data)
+
+The dashboard's **Real traffic replay** page runs our policies and the *real controller's logged signal plan* on the same
+real vehicle detections from one fully actuated Zurich intersection (Genser et al., Data in Brief 48 (2023) 109117;
+data doi:10.3929/ethz-b-000556642, non-commercial use). The 19 MB dataset is downloaded on demand and hash-checked into
+`data/external/` (git-ignored; never committed). `python scripts/real_data_benchmark.py` re-creates the 129-window
+comparison in `outputs/real_data/`.
+
+Read the results with care: the logged plan gives cars green only ~46% of the time (the rest serves pedestrians, trams,
+bikes and conflicts this two-approach model does not represent), the intersection is far lighter than the training
+demand, and West-approach demand is unobserved. Fixed-time is the closest like-for-like control.

@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: test smoke verify-checkpoint train stress
+.PHONY: test smoke verify-checkpoint train stress dashboard
 
 test:
 	$(PYTHON) -m pytest -q
@@ -19,3 +19,7 @@ train:
 
 stress:
 	$(PYTHON) stress_test.py
+
+dashboard:
+	$(PYTHON) -m pip install -q -r requirements-dashboard.txt
+	streamlit run dashboard/app.py
