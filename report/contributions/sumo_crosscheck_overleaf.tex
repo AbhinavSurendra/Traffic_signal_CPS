@@ -1,0 +1,31 @@
+% Contribution: Dhruvi Jodhawat -- SUMO cross-simulator check (branch dhruvi/sumo-visualization).
+% Included from experimental_results.tex. Numbers: outputs/sumo_crosscheck/summary.json.
+
+\subsection{Does the learned controller's advantage survive a microscopic simulator?}
+\label{sec:sumo}
+
+The DQN was trained and evaluated in the same CTM it acts on, so part of its advantage could reflect that model rather than the traffic. We therefore ran the unchanged controllers in SUMO~\citep{lopez2018sumo}, a microscopic simulator in which individual vehicles accelerate, follow and brake under the Krau\ss{} car-following model~\citep{krauss1998}. The network mirrors the CTM geometry: two one-lane 150\,m approaches at 15\,m/s and a 6.67\,m jam spacing ($1/\rhoJ$). The driver reaction time was calibrated to 1.3\,s, so that a released queue discharges at 0.567\,veh/s (CTM: 0.56\,veh/s); at jam the road stores 22 vehicles (CTM: 22.5).
+
+Each second, SUMO vehicle positions are binned into the ten 15\,m cells to form the density vector the policies observe, and vehicles not yet inserted form the entry queue. The request passes through the same timed automaton, so every SUMO run keeps the signal-timing guarantees, and the served phase is applied to the SUMO signal. Arrivals are the Poisson draws the CTM makes for the same seed, so the two simulators receive identical arrival counts. The cost is again the vehicle-time on both approaches including entry queues. Nothing is retrained, and the CTM runs reproduce the committed episode costs to $2\times10^{-12}$ vehicle-seconds.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{The same controllers in the CTM and in SUMO on the 24 held-out cases with identical arrivals, in vehicle-seconds per 300\,s episode. Differences are DQN minus baseline with 95\% paired percentile bootstrap intervals over cases; negative favors the DQN.}
+\label{tab:sumo}
+\begin{tabular}{lrr}
+\toprule
+ & CTM & SUMO \\
+\midrule
+Fixed time (24\,s greens) & 5{,}496 & 5{,}160 \\
+Queue pressure (margin 8) & 4{,}939 & 4{,}900 \\
+Double DQN & 4{,}786 & 4{,}591 \\
+\midrule
+DQN $-$ fixed time & $-710$ [$-1003$, $-423$] ($-12.9\%$) & $-569$ [$-802$, $-338$] ($-11.0\%$) \\
+DQN $-$ queue pressure & $-153$ [$-328$, $+27$] ($-3.1\%$) & $-309$ [$-468$, $-140$] ($-6.3\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Episode costs in the two simulators are strongly correlated (Pearson $r=0.992$ over 72 policy--case pairs), and the ranking of the controllers is unchanged (\cref{tab:sumo}). Against fixed timing the DQN uses 11.0\% less vehicle-time in SUMO, compared with 12.9\% in the CTM. Against queue pressure its advantage is 6.3\% in SUMO with an interval that excludes zero, whereas the CTM interval includes zero. The learned controller's performance therefore does not depend on the exact discretized dynamics it was trained on.
+
+This is a check of closed-loop performance, not of mechanism: it does not alter the finding of \cref{sec:rq4} that the reward-trained controller does not use arrival timing as the threshold does. SUMO also differs from the CTM in ways that are not errors of either model: vehicles have finite acceleration and start-up loss, a vehicle that cannot stop on yellow proceeds where the CTM discharges nothing, and binning whole vehicles into cells gives a coarser density observation. The cross-check covers one geometry, light-to-moderate demand and 24 cases.
