@@ -108,3 +108,16 @@ Do not claim full CTM optimality from the aggregated Bellman plot. Do not claim 
 ## Publication / access
 
 No open-source license has been chosen. Keep the GitHub repository **private** unless the owner explicitly approves public release. The bundled report and results are preliminary and require author review before academic submission.
+
+
+## Interactive results dashboard
+
+Browse the committed results (policy comparison, Bellman map, platoon rule, theory vs CTM vs DQN
+landscapes, inlet counterfactuals, connected intersections, learning factorial, regime map):
+
+```bash
+python -m pip install -r requirements-dashboard.txt
+streamlit run dashboard/app.py      # or: make dashboard
+```
+
+It only reads CSV/JSON under `outputs/`; no simulation or PyTorch is required.
