@@ -391,6 +391,100 @@ def page_decide():
          "independent value. Stops at 1200 s.")
 
 
+@st.cache_resource(show_spinner="Loading the real-data arrays…")
+def _real():
+    from real_data import RealData
+    return RealData()
+
+
+def page_real():
+    import datetime as dt
+    import streamlit.components.v1 as components
+    import real_data as rd
+    from live_component import ensure_server, replay_html
+    from sim_view import POLICY_NAMES
+    st.header("Real traffic replay")
+    st.write("Replays **public, real** signal and loop-detector logs from one Zurich intersection through our simulator, "
+             "twice side by side with identical arrivals: once under the **real controller's logged green times**, "
+             "once under one of **our policies** deciding live.")
+    st.caption(f"Data: {rd.CITATION}. Downloaded locally on demand (never committed).")
+    if not rd.DERIVED.exists():
+        st.info("The dataset (19 MB, SHA-256 checked) has not been downloaded yet.")
+        if st.button("Download and prepare the Zurich dataset"):
+            with st.spinner("Downloading and reducing 4 CSV files…"):
+                rd.ensure_derived()
+            st.rerun()
+        return
+    data = _real()
+    days = [pd.Timestamp(d).date() for d in data.days()]
+    c = st.columns(4)
+    day = c[0].date_input("Day", value=dt.date(2019, 1, 15), min_value=days[0], max_value=days[-1])
+    tm = c[1].time_input("Start time", value=dt.time(7, 0), step=900)
+    dur = c[2].select_slider("Duration (s)", [600, 900, 1800, 3600], value=1800)
+    scale = c[3].select_slider("Demand ×", [1.0, 1.5, 2.0], value=1.0,
+                               help="1× is the logged traffic. Above 1× is hypothetical: the logged plan is replayed unchanged.")
+    start = f"{day} {tm.strftime('%H:%M:%S')}"
+    try:
+        w = data.window(start, int(dur))
+    except ValueError as e:
+        st.warning(f"No usable data for that window ({e}). The controller logs a non-operating mode (roughly 01:00–05:30) "
+                   "and some days are missing; pick another day or time.")
+        return
+    a, b = w["arrivals"].sum(0)
+    st.caption(f"Window {start}: {a:.0f} E–W and {b:.0f} N–S vehicles logged ≈ {3600*a/dur:.0f} and {3600*b/dur:.0f} veh/h "
+               f"(×{scale:g}). The policies were trained on roughly 650–1050 veh/h per approach, so logged demand is far lighter.")
+    if scale != 1.0:
+        st.warning("Demand is scaled above the logged level: this is a stress test, not real life. The real controller is "
+                   "actuated and would have adapted; here its logged schedule is replayed unchanged.")
+    html = replay_html(ensure_server(), start, int(dur), float(scale), POLICY_NAMES[0])
+    if hasattr(st, "iframe"):
+        st.iframe(html, height=1010)
+    else:
+        components.html(html, height=1010)
+
+    with st.expander("How to read this — and why it is not a clean 'ours beats real life'", expanded=True):
+        st.markdown(
+            "- **Same arrivals, same physics.** Real vehicle detections (rising edges of loop detectors, shifted to the stop line) "
+            "are injected into both runs. Policies see only the current state and a *trailing 60 s* arrival-rate estimate, never the future.\n"
+            "- **The logged plan is not a like-for-like opponent.** It serves **no vehicle approach about half of the time** "
+            "(see “any approach green”). That time belongs to pedestrians, trams, bikes and turning conflicts, which this two-approach "
+            "model does not represent or charge to anyone. Our policies may use ~80–90% of the time for cars, so part of any advantage "
+            "is simply availability, not smarter switching. Fixed-time is the closest like-for-like control.\n"
+            "- **Demand is light and partial.** The West approach has no detector, one lane is counted per approach, and detections merge "
+            "when queues cover the detector, so true demand is higher. The DQN was never trained near this regime.\n"
+            "- **Not measured:** real delay, pedestrian/tram service, safety, or comfort (frequent switching is free here except for 5 s clearance)."
+        )
+
+    st.subheader("All 129 real windows (43 weekdays at 07:00, 12:00 and 17:00; 30 min each)")
+    sj = ROOT / "outputs" / "real_data" / "summary.json"
+    if not sj.exists():
+        st.info("Run `python scripts/real_data_benchmark.py` to generate the multi-window comparison.")
+        return
+    summ = json.loads(sj.read_text())
+    sc = st.radio("Demand", list(summ["results"]), format_func=lambda k: "1× logged demand" if k == "scale_1" else "2× (hypothetical stress test)",
+                  horizontal=True)
+    res = summ["results"][sc]
+    tis, gs = res["mean_time_in_system_s"], res["mean_green_share"]
+    df = pd.DataFrame({"mean time in system (s/vehicle)": tis, "share of time any approach is green": gs}).sort_values(
+        "mean time in system (s/vehicle)")
+    cc = st.columns(2)
+    cc[0].plotly_chart(px.bar(df.reset_index(), x="index", y="mean time in system (s/vehicle)", color="index",
+                              labels={"index": ""}, title="Average over days (lower is better)").update_layout(showlegend=False),
+                       width="stretch")
+    cc[1].plotly_chart(px.bar(df.reset_index(), x="index", y="share of time any approach is green", color="index",
+                              labels={"index": ""}, title="Green availability for cars").update_layout(showlegend=False),
+                       width="stretch")
+    rows = []
+    for k, v in res.items():
+        if " vs " in k:
+            pol, ref = k.split(" vs ")
+            rows.append({"policy": pol, "versus": ref, "mean difference (s/veh)": v["mean_diff_s"],
+                         "95% CI (days)": f"[{v['ci95'][0]}, {v['ci95'][1]}]", "days policy better": f"{v['days_policy_better']}/{v['days']}"})
+    st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+    note(summ["note"] + " Windows within a day are correlated, so the interval resamples days. "
+         "Policies are the committed checkpoint and tuned baselines; nothing was retrained for this data.")
+
+
 @st.cache_data(show_spinner="Simulating…")
 def _cached_run(policy, seed, profile, demand):
     from sim_view import run_episode
@@ -399,6 +493,7 @@ def _cached_run(policy, seed, profile, demand):
 
 PAGES = {
     "Live decisions": page_decide,
+    "Real traffic replay": page_real,
     "Live signal simulation": page_live,
     "Overview": page_overview,
     "Policy comparison": page_policies,

@@ -18,8 +18,14 @@ outputs/*
 # Dec 2026 verification and follow-up study (INVESTIGATION.md)
 !outputs/investigation/
 !outputs/investigation/**
+# Derived summaries of the real-data replay benchmark (no raw third-party data)
+!outputs/real_data/
+!outputs/real_data/**
 
 # Generated local files
 *.log
 *.tmp
 report/build/
+
+# Third-party datasets are downloaded locally and never committed (license: non-commercial use, see dashboard/real_data.py)
+data/
