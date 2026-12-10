@@ -411,53 +411,59 @@ def page_decide():
         ss.live, ss.running = LiveSession(pol, int(seed), (da, db)), False
         st.rerun()
 
+    # Every element gets its own permanent slot that is overwritten with the same element type each tick,
+    # so the browser updates it in place instead of tearing down and rebuilding it (that caused the blinking).
     left, right = st.columns([3, 2])
-    fig_slot, panel_slot, chart_slot = left.empty(), right.empty(), right.empty()
+    fig_slot = left.empty()
+    m = right.columns(3)
+    m_action, m_phase, m_legal = m[0].empty(), m[1].empty(), m[2].empty()
+    why_slot = right.empty()
+    q = right.columns(2)
+    q_keep, q_switch = q[0].empty(), q[1].empty()
+    chart_slot = right.empty()
+    log_box = st.expander("Decision log", expanded=False)
+    log_slot = log_box.empty()
+    cfg = {"displayModeBar": False, "staticPlot": True}
 
-    def draw():
+    def draw(refresh_log=False):
         row = live.rows[-1]
-        fig_slot.plotly_chart(single_figure(row, title=live.policy_name), width="stretch")
-        with panel_slot.container():
-            if live.log:
-                last = live.log[-1]
-                m = st.columns(3)
-                m[0].metric("Last decision", last["action"], help=f"by {last['by']} at t={last['t']} s")
-                m[1].metric("Phase", last["phase"], help=f"clock {last['clock']} s before decision")
-                m[2].metric("Legal", last["legal"])
-                st.caption(last["why"])
-                if last["q_keep"] is not None:
-                    q = st.columns(2)
-                    q[0].metric("Q(keep)", f"{last['q_keep']:.2f}")
-                    q[1].metric("Q(switch)", f"{last['q_switch']:.2f}",
-                                delta=f"{last['q_switch'] - last['q_keep']:+.2f} vs keep")
-            else:
-                st.info("Press Start or Step to let the policy act.")
+        fig = single_figure(row, title=live.policy_name)
+        fig.update_layout(uirevision="live")
+        fig_slot.plotly_chart(fig, width="stretch", key="live_fig", config=cfg)
+        last = live.log[-1] if live.log else None
+        m_action.metric("Last decision", last["action"] if last else "–")
+        m_phase.metric("Phase", last["phase"] if last else "–")
+        m_legal.metric("Legal", last["legal"] if last else "–")
+        why_slot.caption(last["why"] if last else "Press Start or Step to let the policy act.")
+        has_q = bool(last) and last["q_keep"] is not None
+        q_keep.metric("Q(keep)", f"{last['q_keep']:.2f}" if has_q else "–")
+        q_switch.metric("Q(switch)", f"{last['q_switch']:.2f}" if has_q else "–",
+                        delta=f"{last['q_switch'] - last['q_keep']:+.2f} vs keep" if has_q else None)
+        f = go.Figure()
         if live.log:
             h = pd.DataFrame(live.log[-90:])
-            f = go.Figure()
-            if h.q_keep.notna().any():
+            if has_q:
                 f.add_trace(go.Scatter(x=h.t, y=h.q_keep, name="Q(keep)"))
                 f.add_trace(go.Scatter(x=h.t, y=h.q_switch, name="Q(switch)"))
             else:
                 f.add_trace(go.Scatter(x=[r["t"] for r in live.rows[-90:]], y=[r["in_system"] for r in live.rows[-90:]],
                                        name="vehicles in system"))
-            for _, r in h[h.action == "SWITCH"].iterrows():
-                f.add_vline(x=r.t, line_dash="dot", line_color="crimson")
-            f.update_layout(height=260, margin=dict(l=0, r=0, t=25, b=0), title="Recent values (red lines = switch requests)",
-                            legend=dict(orientation="h", y=-0.2))
-            chart_slot.plotly_chart(f, width="stretch")
+            for t_sw in h.t[h.action == "SWITCH"]:
+                f.add_vline(x=t_sw, line_dash="dot", line_color="crimson")
+        f.update_layout(height=260, margin=dict(l=0, r=0, t=25, b=0), uirevision="live",
+                        title="Recent values (red lines = switch requests)", legend=dict(orientation="h", y=-0.2))
+        chart_slot.plotly_chart(f, width="stretch", key="live_chart", config=cfg)
+        if refresh_log and live.log:
+            log_slot.dataframe(pd.DataFrame(live.log[::-1][:300]), width="stretch", hide_index=True)
 
-    draw()
+    draw(refresh_log=True)
     if ss.running:
         while ss.running and live.env.t < 1200:
             live.step(override)
-            draw()
+            draw(refresh_log=live.env.t % 20 == 0)   # the table is re-sent only occasionally
             time.sleep(1.0 / speed)
         ss.running = False
         st.rerun()
-    with st.expander("Decision log", expanded=False):
-        if live.log:
-            st.dataframe(pd.DataFrame(live.log[::-1]), width="stretch", hide_index=True)
     note("Demand here is a constant Poisson rate per approach (the training distribution used variable and wave profiles), "
          "so the DQN is being run somewhat off its training distribution. Q-values are the network's own estimates, not an independent value.")
 
