@@ -184,3 +184,97 @@ def build_figure(runs: dict, step: int = 1, ms: int = 120):
                       steps=[dict(label=str(t), method="animate",
                                   args=[[str(t)], dict(mode="immediate", frame=dict(duration=0, redraw=True), transition=dict(duration=0))]) for t in idx])])
     return fig
+
+
+# ----------------------------------------------------------------------------- live (step-by-step) mode
+class LiveSession:
+    """One environment advanced a second at a time, with the policy choosing every action as it goes."""
+
+    def __init__(self, policy_name: str, seed: int, demand):
+        self.cfg = TrafficConfig(**{**_CFG["traffic_config"], "horizon": 10**6})
+        self.env = CTMIntersection(self.cfg)
+        self.env.reset(seed=seed, profile="constant", demand=demand)
+        self.policy_name = policy_name
+        self.policy = make_policy(policy_name)
+        self.log: list[dict] = []
+        self.rows = [snapshot(self.env, None, 0)]
+
+    def set_policy(self, name: str):
+        if name != self.policy_name:
+            self.policy, self.policy_name = make_policy(name), name
+
+    def set_demand(self, a: float, b: float):
+        self.env.base_demand = np.array([a, b], dtype=float)
+
+    def explain(self):
+        """What the policy sees right now: Q-values for the DQN, the rule's inputs for the baselines."""
+        env, legal = self.env, self.env.signal.legal_actions()
+        out = dict(q=None, why="")
+        if hasattr(self.policy, "net"):
+            import torch
+            with torch.no_grad():
+                q = self.policy.net(torch.as_tensor(env.observation(), dtype=torch.float32)).numpy()
+            out["q"] = (float(q[0]), float(q[1]))
+            out["why"] = "learned Q-values (reward units)"
+        elif isinstance(self.policy, MaxPressure):
+            q = env.congested_vehicle_count
+            cur = env.signal.green_approach
+            if cur is not None:
+                out["why"] = (f"waiting mass: other approach {q[1 - cur]:.1f} vs current {q[cur]:.1f} "
+                              f"+ margin {self.policy.switch_margin:g}")
+        elif isinstance(self.policy, FixedTime):
+            out["why"] = f"green clock {env.signal.elapsed} s vs plan {self.policy.green_seconds} s"
+        else:
+            q = env.congested_vehicle_count
+            cur = env.signal.green_approach
+            if cur is not None:
+                out["why"] = f"waiting mass: other {q[1 - cur]:.1f} vs current {q[cur]:.1f}"
+        if not legal[1]:
+            out["why"] += " · switch not allowed (min green or clearing)" if env.signal.green_approach is not None and env.signal.elapsed < self.cfg.green_min else " · clearing"
+        elif not legal[0]:
+            out["why"] += " · max green reached, must switch"
+        return out
+
+    def step(self, override: str = "none"):
+        env = self.env
+        legal = env.signal.legal_actions().copy()
+        info = self.explain()
+        a = int(self.policy.act(env))
+        source = "model"
+        if override == "force switch" and legal[1]:
+            a, source = 1, "override"
+        elif override == "force keep" and legal[0]:
+            a, source = 0, "override"
+        phase_before, elapsed_before = env.signal.phase, env.signal.elapsed
+        env.step(a)
+        row = snapshot(env, None, a)
+        self.rows.append(row)
+        self.log.append(dict(t=env.t, phase=PHASE_LABEL[int(phase_before)], clock=int(elapsed_before),
+                             legal="keep" if legal[0] and not legal[1] else "switch" if legal[1] and not legal[0] else "both" if legal[0] else "none",
+                             action="SWITCH" if a else "keep", by=source,
+                             q_keep=None if info["q"] is None else round(info["q"][0], 3),
+                             q_switch=None if info["q"] is None else round(info["q"][1], 3),
+                             why=info["why"]))
+        return row
+
+
+def single_figure(row, title="", height=560):
+    """One static frame of the intersection (used by the live mode)."""
+    L = ROAD + SPACING * (QUEUE_DRAW + 3)
+    styles = [dict(color=LANE_A, size=9, symbol="square"), dict(color=LANE_B, size=9, symbol="square"),
+              dict(color=LANE_A, size=8, symbol="square-open"), dict(color=LANE_B, size=8, symbol="square-open"),
+              dict(size=22, line=dict(color="white", width=2)), dict(size=22, line=dict(color="white", width=2))]
+    nm = ["approach A", "approach B", "A source queue", "B source queue", "signal A", "signal B"]
+    fig = go.Figure()
+    for tr, sty, lab in zip(frame_traces(row), styles, nm):
+        fig.add_trace(go.Scatter(x=tr["x"], y=tr["y"], mode="markers", name=lab, hoverinfo="skip",
+                                 marker={**sty, **tr.get("marker", {})},
+                                 showlegend=lab not in ("signal A", "signal B")))
+    fig.update_xaxes(range=[-L, 45], visible=False)
+    fig.update_yaxes(range=[-L, 45], visible=False, scaleanchor="x")
+    fig.update_layout(shapes=road_shapes(0), height=height, margin=dict(l=0, r=0, t=30, b=0), title=title,
+                      plot_bgcolor="#e9ecef", legend=dict(orientation="h", y=1.05, x=0),
+                      annotations=[dict(x=-L + 8, y=-L + 8, xref="x", yref="y", showarrow=False, xanchor="left",
+                                        yanchor="bottom", text=caption(row), align="left",
+                                        font=dict(size=13, color="#222"), bgcolor="rgba(255,255,255,0.75)")])
+    return fig

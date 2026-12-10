@@ -371,6 +371,97 @@ def page_live():
     b.plotly_chart(fig, width="stretch")
 
 
+def page_decide():
+    import time
+    from sim_view import POLICY_NAMES, LiveSession, single_figure
+    st.header("Live decisions")
+    st.write("The policy chooses **keep** or **switch** every second from the current state; nothing is precomputed. "
+             "Change the policy or the arrival rates while it runs, or override the signal, and watch it respond. "
+             "Switching is only possible when the automaton allows it (8–40 s green, never during yellow/all-red).")
+    ss = st.session_state
+    c = st.columns([2, 1, 1, 1])
+    pol = c[0].selectbox("Policy making the decisions", POLICY_NAMES, key="live_policy")
+    speed = c[1].select_slider("Ticks per second", [1, 2, 4, 8], value=4, key="live_speed")
+    seed = c[2].number_input("Seed", 0, 10_000, 2101, key="live_seed")
+    override = c[3].radio("Override", ["none", "force switch", "force keep"], key="live_override",
+                          help="Applied only when the signal automaton says the action is legal.")
+    d = st.columns(2)
+    da = d[0].slider("Arrival rate A (veh/s)", 0.02, 0.56, 0.25, 0.01, key="live_da")
+    db = d[1].slider("Arrival rate B (veh/s)", 0.02, 0.56, 0.20, 0.01, key="live_db")
+
+    if "live" not in ss or ss.get("live_seed_used") != seed:
+        ss.live, ss.live_seed_used, ss.running = LiveSession(pol, int(seed), (da, db)), seed, False
+    live = ss.live
+    live.set_policy(pol)
+    live.set_demand(da, db)
+
+    b = st.columns(5)
+    if b[0].button("▶ Start", disabled=ss.running, width="stretch"):
+        ss.running = True
+    if b[1].button("⏸ Pause", disabled=not ss.running, width="stretch"):
+        ss.running = False
+    if b[2].button("⏭ Step 1 s", width="stretch"):
+        ss.running = False
+        live.step(override)
+    if b[3].button("⏩ +10 s", width="stretch"):
+        ss.running = False
+        for _ in range(10):
+            live.step(override)
+    if b[4].button("↺ Reset", width="stretch"):
+        ss.live, ss.running = LiveSession(pol, int(seed), (da, db)), False
+        st.rerun()
+
+    left, right = st.columns([3, 2])
+    fig_slot, panel_slot, chart_slot = left.empty(), right.empty(), right.empty()
+
+    def draw():
+        row = live.rows[-1]
+        fig_slot.plotly_chart(single_figure(row, title=live.policy_name), width="stretch")
+        with panel_slot.container():
+            if live.log:
+                last = live.log[-1]
+                m = st.columns(3)
+                m[0].metric("Last decision", last["action"], help=f"by {last['by']} at t={last['t']} s")
+                m[1].metric("Phase", last["phase"], help=f"clock {last['clock']} s before decision")
+                m[2].metric("Legal", last["legal"])
+                st.caption(last["why"])
+                if last["q_keep"] is not None:
+                    q = st.columns(2)
+                    q[0].metric("Q(keep)", f"{last['q_keep']:.2f}")
+                    q[1].metric("Q(switch)", f"{last['q_switch']:.2f}",
+                                delta=f"{last['q_switch'] - last['q_keep']:+.2f} vs keep")
+            else:
+                st.info("Press Start or Step to let the policy act.")
+        if live.log:
+            h = pd.DataFrame(live.log[-90:])
+            f = go.Figure()
+            if h.q_keep.notna().any():
+                f.add_trace(go.Scatter(x=h.t, y=h.q_keep, name="Q(keep)"))
+                f.add_trace(go.Scatter(x=h.t, y=h.q_switch, name="Q(switch)"))
+            else:
+                f.add_trace(go.Scatter(x=[r["t"] for r in live.rows[-90:]], y=[r["in_system"] for r in live.rows[-90:]],
+                                       name="vehicles in system"))
+            for _, r in h[h.action == "SWITCH"].iterrows():
+                f.add_vline(x=r.t, line_dash="dot", line_color="crimson")
+            f.update_layout(height=260, margin=dict(l=0, r=0, t=25, b=0), title="Recent values (red lines = switch requests)",
+                            legend=dict(orientation="h", y=-0.2))
+            chart_slot.plotly_chart(f, width="stretch")
+
+    draw()
+    if ss.running:
+        while ss.running and live.env.t < 1200:
+            live.step(override)
+            draw()
+            time.sleep(1.0 / speed)
+        ss.running = False
+        st.rerun()
+    with st.expander("Decision log", expanded=False):
+        if live.log:
+            st.dataframe(pd.DataFrame(live.log[::-1]), width="stretch", hide_index=True)
+    note("Demand here is a constant Poisson rate per approach (the training distribution used variable and wave profiles), "
+         "so the DQN is being run somewhat off its training distribution. Q-values are the network's own estimates, not an independent value.")
+
+
 @st.cache_data(show_spinner="Simulating…")
 def _cached_run(policy, seed, profile, demand):
     from sim_view import run_episode
@@ -378,6 +469,7 @@ def _cached_run(policy, seed, profile, demand):
 
 
 PAGES = {
+    "Live decisions": page_decide,
     "Live signal simulation": page_live,
     "Overview": page_overview,
     "Policy comparison": page_policies,
