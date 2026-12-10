@@ -429,7 +429,7 @@ def page_decide():
         row = live.rows[-1]
         fig = single_figure(row, title=live.policy_name)
         fig.update_layout(uirevision="live")
-        fig_slot.plotly_chart(fig, width="stretch", key="live_fig", config=cfg)
+        fig_slot.plotly_chart(fig, width="stretch", config=cfg)
         last = live.log[-1] if live.log else None
         m_action.metric("Last decision", last["action"] if last else "–")
         m_phase.metric("Phase", last["phase"] if last else "–")
@@ -452,7 +452,7 @@ def page_decide():
                 f.add_vline(x=t_sw, line_dash="dot", line_color="crimson")
         f.update_layout(height=260, margin=dict(l=0, r=0, t=25, b=0), uirevision="live",
                         title="Recent values (red lines = switch requests)", legend=dict(orientation="h", y=-0.2))
-        chart_slot.plotly_chart(f, width="stretch", key="live_chart", config=cfg)
+        chart_slot.plotly_chart(f, width="stretch", config=cfg)
         if refresh_log and live.log:
             log_slot.dataframe(pd.DataFrame(live.log[::-1][:300]), width="stretch", hide_index=True)
 
