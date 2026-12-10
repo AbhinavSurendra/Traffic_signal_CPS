@@ -380,7 +380,11 @@ def page_decide():
              "automaton allows it (8–40 s green, never during yellow/all-red).")
     # The animation is drawn in the browser; each tick asks a small local endpoint (in this process) for the
     # next simulated second, so Streamlit never re-renders and nothing flickers.
-    components.html(page_html(ensure_server()), height=830, scrolling=False)
+    html = page_html(ensure_server())
+    if hasattr(st, "iframe"):            # st.components.v1.html is deprecated in recent Streamlit
+        st.iframe(html, height=830)
+    else:
+        components.html(html, height=830, scrolling=False)
     note("Runs locally: the page talks to a step endpoint inside this Streamlit process, so open the dashboard on the "
          "machine that runs it. Demand is a constant Poisson rate per approach (training used variable/wave profiles), "
          "so the DQN is somewhat off its training distribution. Q-values are the network's own estimates, not an "
