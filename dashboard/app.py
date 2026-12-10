@@ -372,100 +372,19 @@ def page_live():
 
 
 def page_decide():
-    import time
-    from sim_view import POLICY_NAMES, LiveSession, single_figure
+    import streamlit.components.v1 as components
+    from live_component import ensure_server, page_html
     st.header("Live decisions")
     st.write("The policy chooses **keep** or **switch** every second from the current state; nothing is precomputed. "
-             "Change the policy or the arrival rates while it runs, or override the signal, and watch it respond. "
-             "Switching is only possible when the automaton allows it (8–40 s green, never during yellow/all-red).")
-    ss = st.session_state
-    c = st.columns([2, 1, 1, 1])
-    pol = c[0].selectbox("Policy making the decisions", POLICY_NAMES, key="live_policy")
-    speed = c[1].select_slider("Ticks per second", [1, 2, 4, 8], value=4, key="live_speed")
-    seed = c[2].number_input("Seed", 0, 10_000, 2101, key="live_seed")
-    override = c[3].radio("Override", ["none", "force switch", "force keep"], key="live_override",
-                          help="Applied only when the signal automaton says the action is legal.")
-    d = st.columns(2)
-    da = d[0].slider("Arrival rate A (veh/s)", 0.02, 0.56, 0.25, 0.01, key="live_da")
-    db = d[1].slider("Arrival rate B (veh/s)", 0.02, 0.56, 0.20, 0.01, key="live_db")
-
-    if "live" not in ss or ss.get("live_seed_used") != seed:
-        ss.live, ss.live_seed_used, ss.running = LiveSession(pol, int(seed), (da, db)), seed, False
-    live = ss.live
-    live.set_policy(pol)
-    live.set_demand(da, db)
-
-    b = st.columns(5)
-    if b[0].button("▶ Start", disabled=ss.running, width="stretch"):
-        ss.running = True
-    if b[1].button("⏸ Pause", disabled=not ss.running, width="stretch"):
-        ss.running = False
-    if b[2].button("⏭ Step 1 s", width="stretch"):
-        ss.running = False
-        live.step(override)
-    if b[3].button("⏩ +10 s", width="stretch"):
-        ss.running = False
-        for _ in range(10):
-            live.step(override)
-    if b[4].button("↺ Reset", width="stretch"):
-        ss.live, ss.running = LiveSession(pol, int(seed), (da, db)), False
-        st.rerun()
-
-    # Every element gets its own permanent slot that is overwritten with the same element type each tick,
-    # so the browser updates it in place instead of tearing down and rebuilding it (that caused the blinking).
-    left, right = st.columns([3, 2])
-    fig_slot = left.empty()
-    m = right.columns(3)
-    m_action, m_phase, m_legal = m[0].empty(), m[1].empty(), m[2].empty()
-    why_slot = right.empty()
-    q = right.columns(2)
-    q_keep, q_switch = q[0].empty(), q[1].empty()
-    chart_slot = right.empty()
-    log_box = st.expander("Decision log", expanded=False)
-    log_slot = log_box.empty()
-    cfg = {"displayModeBar": False, "staticPlot": True}
-
-    def draw(refresh_log=False):
-        row = live.rows[-1]
-        fig = single_figure(row, title=live.policy_name)
-        fig.update_layout(uirevision="live")
-        fig_slot.plotly_chart(fig, width="stretch", config=cfg)
-        last = live.log[-1] if live.log else None
-        m_action.metric("Last decision", last["action"] if last else "–")
-        m_phase.metric("Phase", last["phase"] if last else "–")
-        m_legal.metric("Legal", last["legal"] if last else "–")
-        why_slot.caption(last["why"] if last else "Press Start or Step to let the policy act.")
-        has_q = bool(last) and last["q_keep"] is not None
-        q_keep.metric("Q(keep)", f"{last['q_keep']:.2f}" if has_q else "–")
-        q_switch.metric("Q(switch)", f"{last['q_switch']:.2f}" if has_q else "–",
-                        delta=f"{last['q_switch'] - last['q_keep']:+.2f} vs keep" if has_q else None)
-        f = go.Figure()
-        if live.log:
-            h = pd.DataFrame(live.log[-90:])
-            if has_q:
-                f.add_trace(go.Scatter(x=h.t, y=h.q_keep, name="Q(keep)"))
-                f.add_trace(go.Scatter(x=h.t, y=h.q_switch, name="Q(switch)"))
-            else:
-                f.add_trace(go.Scatter(x=[r["t"] for r in live.rows[-90:]], y=[r["in_system"] for r in live.rows[-90:]],
-                                       name="vehicles in system"))
-            for t_sw in h.t[h.action == "SWITCH"]:
-                f.add_vline(x=t_sw, line_dash="dot", line_color="crimson")
-        f.update_layout(height=260, margin=dict(l=0, r=0, t=25, b=0), uirevision="live",
-                        title="Recent values (red lines = switch requests)", legend=dict(orientation="h", y=-0.2))
-        chart_slot.plotly_chart(f, width="stretch", config=cfg)
-        if refresh_log and live.log:
-            log_slot.dataframe(pd.DataFrame(live.log[::-1][:300]), width="stretch", hide_index=True)
-
-    draw(refresh_log=True)
-    if ss.running:
-        while ss.running and live.env.t < 1200:
-            live.step(override)
-            draw(refresh_log=live.env.t % 20 == 0)   # the table is re-sent only occasionally
-            time.sleep(1.0 / speed)
-        ss.running = False
-        st.rerun()
-    note("Demand here is a constant Poisson rate per approach (the training distribution used variable and wave profiles), "
-         "so the DQN is being run somewhat off its training distribution. Q-values are the network's own estimates, not an independent value.")
+             "Change the policy, arrival rates or override while it runs. Switching is only possible when the signal "
+             "automaton allows it (8–40 s green, never during yellow/all-red).")
+    # The animation is drawn in the browser; each tick asks a small local endpoint (in this process) for the
+    # next simulated second, so Streamlit never re-renders and nothing flickers.
+    components.html(page_html(ensure_server()), height=830, scrolling=False)
+    note("Runs locally: the page talks to a step endpoint inside this Streamlit process, so open the dashboard on the "
+         "machine that runs it. Demand is a constant Poisson rate per approach (training used variable/wave profiles), "
+         "so the DQN is somewhat off its training distribution. Q-values are the network's own estimates, not an "
+         "independent value. Stops at 1200 s.")
 
 
 @st.cache_data(show_spinner="Simulating…")
